@@ -401,8 +401,12 @@ def api_channel_create(request, server_id):
     data = _body(request)
     name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("name", "")).lower()).strip("-")[:60]
     if not name: return _json_error("invalid_channel_name")
-    channel, created = Channel.objects.get_or_create(server=server, name=name)
-    return JsonResponse({"id": channel.pk, "name": channel.name}, status=201 if created else 200)
+    topic = str((data or {}).get("topic", "General")).strip()[:180]
+    channel, created = Channel.objects.get_or_create(server=server, name=name, defaults={"topic": topic})
+    if not created and topic:
+        channel.topic = topic
+        channel.save(update_fields=["topic"])
+    return JsonResponse({"id": channel.pk, "name": channel.name, "topic": channel.topic}, status=201 if created else 200)
 
 
 def _member_channel(user, channel_id):
