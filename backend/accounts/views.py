@@ -27,11 +27,17 @@ def _frontend_redirect(status):
     return HttpResponseRedirect(f"{settings.FRONTEND_URL}{separator}{urlencode({'auth': status})}")
 
 
+@ensure_csrf_cookie
+@require_GET
+def home(request):
+    from django.shortcuts import render
+    return render(request, "index.html")
+
+
 def _json_error(message, status=400):
     return JsonResponse({"ok": False, "error": message}, status=status)
 
 
-@ensure_csrf_cookie
 @require_GET
 def health(request):
     return JsonResponse({"status": "ok", "service": "fuse-backend"})
