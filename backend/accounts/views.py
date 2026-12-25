@@ -236,3 +236,201 @@ def current_user(request):
 def logout_view(request):
     logout(request)
     return JsonResponse({"ok": True})
+
+
+# --- FUSE messenger API -----------------------------------------------------
+import json
+import re
+import secrets
+from django.db import transaction
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods
+from .models import (Conversation, ConversationMember, Message, Server, ServerMember,
+                     Channel, ChannelMessage, UserSettings)
+
+
+def _body(request):
+    try:
+        data = json.loads(request.body or "{}")
+        return data if isinstance(data, dict) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _member_conversation(user, conversation_id):
+    return Conversation.objects.filter(pk=conversation_id, memberships__user=user).first()
+
+
+@login_required(login_url="/")
+@require_GET
+def api_conversations(request):
+    rows = Conversation.objects.filter(memberships__user=request.user).prefetch_related("memberships__user").order_by("-updated_at")
+    data = []
+    for c in rows:
+        peers = [m.user for m in c.memberships.all() if m.user_id != request.user.id]
+        title = c.title or (peers[0].get_username() if peers else "گفتگوی جدید")
+        last = c.messages.select_related("sender").last()
+        data.append({"id": c.pk, "kind": c.kind, "title": title,
+                     "members": [{"id": u.pk, "username": u.get_username()} for u in peers],
+                     "last_message": ({"content": last.content, "sender": last.sender.get_username(), "created_at": last.created_at.isoformat()} if last else None)})
+    return JsonResponse({"conversations": data})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_conversation_create(request):
+    data = _body(request)
+    if data is None: return _json_error("invalid_request")
+    kind = str(data.get("kind", "direct"))
+    title = str(data.get("title", "")).strip()[:80]
+    usernames = data.get("usernames", [])
+    if kind not in ("direct", "group") or not isinstance(usernames, list) or len(usernames) > 49 or any(not isinstance(x, str) or not x.strip() for x in usernames):
+        return _json_error("invalid_conversation")
+    User = get_user_model()
+    peers = list(User.objects.filter(username__in=[str(x)[:150] for x in usernames]).exclude(pk=request.user.pk))
+    if len(peers) != len(set(usernames)): return _json_error("user_not_found", 404)
+    if kind == "direct" and len(peers) != 1: return _json_error("direct_requires_one_user")
+    if kind == "group" and not title: return _json_error("group_title_required")
+    if kind == "direct":
+        recipient_settings, _ = UserSettings.objects.get_or_create(user=peers[0])
+        if not recipient_settings.allow_direct_messages:
+            return _json_error("direct_messages_disabled", 403)
+        existing = Conversation.objects.filter(kind="direct", memberships__user=request.user).filter(memberships__user=peers[0]).first()
+        if existing: return JsonResponse({"id": existing.pk, "existing": True})
+    with transaction.atomic():
+        c = Conversation.objects.create(kind=kind, title=title, created_by=request.user)
+        ConversationMember.objects.create(conversation=c, user=request.user, role="owner")
+        ConversationMember.objects.bulk_create([ConversationMember(conversation=c, user=u) for u in peers])
+    return JsonResponse({"id": c.pk, "kind": c.kind, "title": c.title}, status=201)
+
+
+@login_required(login_url="/")
+@require_GET
+def api_messages(request, conversation_id):
+    c = _member_conversation(request.user, conversation_id)
+    if not c: return _json_error("conversation_not_found", 404)
+    try: before = int(request.GET.get("before", "0"))
+    except ValueError: return _json_error("invalid_cursor")
+    qs = c.messages.select_related("sender").order_by("-created_at", "-id")
+    if before: qs = qs.filter(pk__lt=before)
+    items = list(qs[:60])
+    ConversationMember.objects.filter(conversation=c, user=request.user).update(last_read_at=timezone.now())
+    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+        "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
+        for m in reversed(items)]})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_send_message(request, conversation_id):
+    c = _member_conversation(request.user, conversation_id)
+    if not c: return _json_error("conversation_not_found", 404)
+    data = _body(request)
+    content = str((data or {}).get("content", "")).strip()
+    if not content: return _json_error("empty_message")
+    if len(content) > 4000: return _json_error("message_too_long")
+    m = Message.objects.create(conversation=c, sender=request.user, content=content)
+    Conversation.objects.filter(pk=c.pk).update(updated_at=timezone.now())
+    return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+        "sender": {"id": request.user.pk, "username": request.user.get_username()}, "is_mine": True}}, status=201)
+
+
+@login_required(login_url="/")
+@require_GET
+def api_servers(request):
+    qs = Server.objects.filter(memberships__user=request.user).prefetch_related("channels")
+    return JsonResponse({"servers": [{"id": s.pk, "name": s.name, "description": s.description,
+        "member_count": s.memberships.count(), "channels": [{"id": c.pk, "name": c.name, "topic": c.topic} for c in s.channels.all()]}
+        for s in qs]})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_server_create(request):
+    data = _body(request)
+    name = str((data or {}).get("name", "")).strip()
+    description = str((data or {}).get("description", "")).strip()
+    if not 2 <= len(name) <= 80: return _json_error("invalid_server_name")
+    with transaction.atomic():
+        server = Server.objects.create(name=name, description=description[:240], owner=request.user, invite_code=secrets.token_urlsafe(12))
+        ServerMember.objects.create(server=server, user=request.user, role="owner")
+        Channel.objects.create(server=server, name="general", topic="گفتگوی عمومی")
+    return JsonResponse({"id": server.pk, "name": server.name, "invite_code": server.invite_code}, status=201)
+
+
+@login_required(login_url="/")
+@require_POST
+def api_server_join(request):
+    data = _body(request)
+    code = str((data or {}).get("invite_code", "")).strip()
+    server = Server.objects.filter(invite_code=code).first()
+    if not server: return _json_error("invite_not_found", 404)
+    ServerMember.objects.get_or_create(server=server, user=request.user)
+    return JsonResponse({"id": server.pk, "name": server.name})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_channel_create(request, server_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    if not ServerMember.objects.filter(server=server, user=request.user, role__in=["owner","admin"]).exists():
+        return _json_error("permission_denied", 403)
+    data = _body(request)
+    name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("name", "")).lower()).strip("-")[:60]
+    if not name: return _json_error("invalid_channel_name")
+    channel, created = Channel.objects.get_or_create(server=server, name=name)
+    return JsonResponse({"id": channel.pk, "name": channel.name}, status=201 if created else 200)
+
+
+def _member_channel(user, channel_id):
+    return Channel.objects.filter(pk=channel_id, server__memberships__user=user).first()
+
+
+@login_required(login_url="/")
+@require_GET
+def api_channel_messages(request, channel_id):
+    channel = _member_channel(request.user, channel_id)
+    if not channel: return _json_error("channel_not_found", 404)
+    items = channel.messages.select_related("sender").order_by("-created_at", "-id")[:60]
+    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+        "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
+        for m in reversed(list(items))]})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_channel_send(request, channel_id):
+    channel = _member_channel(request.user, channel_id)
+    if not channel: return _json_error("channel_not_found", 404)
+    data = _body(request)
+    content = str((data or {}).get("content", "")).strip()
+    if not content: return _json_error("empty_message")
+    if len(content) > 4000: return _json_error("message_too_long")
+    m = ChannelMessage.objects.create(channel=channel, sender=request.user, content=content)
+    return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+        "sender": {"id": request.user.pk, "username": request.user.get_username()}, "is_mine": True}}, status=201)
+
+
+@login_required(login_url="/")
+@require_http_methods(["GET", "PATCH"])
+def api_profile(request):
+    profile, _ = UserSettings.objects.get_or_create(user=request.user)
+    if request.method == "GET":
+        return JsonResponse({"profile": {"username": request.user.get_username(), "email": request.user.email,
+            "display_name": profile.display_name, "bio": profile.bio, "status_text": profile.status_text,
+            "theme": profile.theme, "allow_direct_messages": profile.allow_direct_messages,
+            "show_online_status": profile.show_online_status}})
+    data = _body(request)
+    if data is None: return _json_error("invalid_request")
+    for key, limit in (("display_name",40),("bio",180),("status_text",80)):
+        if key in data: setattr(profile, key, str(data[key]).strip()[:limit])
+    if "theme" in data:
+        if data["theme"] not in ("violet","blue","mint","pink"): return _json_error("invalid_theme")
+        profile.theme = data["theme"]
+    for key in ("allow_direct_messages","show_online_status"):
+        if key in data:
+            if not isinstance(data[key], bool): return _json_error("invalid_setting")
+            setattr(profile, key, data[key])
+    profile.save()
+    return JsonResponse({"ok": True})
