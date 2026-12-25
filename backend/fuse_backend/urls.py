@@ -19,11 +19,13 @@ urlpatterns = [
     path("api/conversations/create/", views.api_conversation_create, name="api_conversation_create"),
     path("api/conversations/<int:conversation_id>/messages/", views.api_messages, name="api_messages"),
     path("api/conversations/<int:conversation_id>/send/", views.api_send_message, name="api_send_message"),
+    path("api/conversations/<int:conversation_id>/messages/<int:message_id>/", views.api_message_action, name="api_message_action"),
     path("api/servers/", views.api_servers, name="api_servers"),
     path("api/servers/create/", views.api_server_create, name="api_server_create"),
     path("api/servers/join/", views.api_server_join, name="api_server_join"),
     path("api/servers/<int:server_id>/channels/create/", views.api_channel_create, name="api_channel_create"),
     path("api/channels/<int:channel_id>/messages/", views.api_channel_messages, name="api_channel_messages"),
     path("api/channels/<int:channel_id>/send/", views.api_channel_send, name="api_channel_send"),
+    path("api/channels/<int:channel_id>/messages/<int:message_id>/", views.api_channel_message_action, name="api_channel_message_action"),
     path("api/profile/", views.api_profile, name="api_profile"),
 ]

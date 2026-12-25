@@ -79,6 +79,7 @@ class ChannelMessage(models.Model):
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_messages")
     content = models.TextField(max_length=4000)
     created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         ordering = ["created_at", "id"]
         indexes = [models.Index(fields=["channel", "created_at"], name="accounts_c_channel_7c9a1d_idx")]
@@ -89,7 +90,8 @@ class UserSettings(models.Model):
     display_name = models.CharField(max_length=40, blank=True)
     bio = models.CharField(max_length=180, blank=True)
     status_text = models.CharField(max_length=80, blank=True)
-    theme = models.CharField(max_length=16, default="nebula", choices=[("nebula","Nebula"),("abyss","Abyss"),("aurora","Aurora"),("ember","Ember"),("sakura","Sakura"),("cyber","Cyber"),("lagoon","Lagoon"),("royal","Royal"),("solar","Solar"),("mono","Mono"),("candy","Candy"),("forest","Forest")])
+    theme = models.CharField(max_length=16, default="fuse", choices=[("fuse","FUSE"),("nebula","Nebula"),("abyss","Abyss"),("aurora","Aurora"),("ember","Ember"),("sakura","Sakura"),("cyber","Cyber"),("lagoon","Lagoon"),("royal","Royal"),("solar","Solar"),("mono","Mono"),("candy","Candy"),("forest","Forest")])
+    avatar_data = models.TextField(blank=True, default="")
     allow_direct_messages = models.BooleanField(default=True)
     show_online_status = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)

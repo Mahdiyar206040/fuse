@@ -315,7 +315,7 @@ def api_messages(request, conversation_id):
     if before: qs = qs.filter(pk__lt=before)
     items = list(qs[:60])
     ConversationMember.objects.filter(conversation=c, user=request.user).update(last_read_at=timezone.now())
-    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
         "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
         for m in reversed(items)]})
 
@@ -333,6 +333,26 @@ def api_send_message(request, conversation_id):
     Conversation.objects.filter(pk=c.pk).update(updated_at=timezone.now())
     return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
         "sender": {"id": request.user.pk, "username": request.user.get_username()}, "is_mine": True}}, status=201)
+
+
+@login_required(login_url="/")
+@require_http_methods(["PATCH", "DELETE"])
+def api_message_action(request, conversation_id, message_id):
+    conversation = _member_conversation(request.user, conversation_id)
+    if not conversation: return _json_error("conversation_not_found", 404)
+    message = Message.objects.filter(pk=message_id, conversation=conversation, sender=request.user).first()
+    if not message: return _json_error("message_not_found", 404)
+    if request.method == "DELETE":
+        message.delete()
+        return JsonResponse({"ok": True})
+    data = _body(request)
+    content = str((data or {}).get("content", "")).strip()
+    if not content: return _json_error("empty_message")
+    if len(content) > 4000: return _json_error("message_too_long")
+    message.content = content
+    message.edited_at = timezone.now()
+    message.save(update_fields=["content", "edited_at"])
+    return JsonResponse({"ok": True, "message": {"id": message.pk, "content": message.content, "edited_at": message.edited_at.isoformat()}})
 
 
 @login_required(login_url="/")
@@ -355,7 +375,7 @@ def api_server_create(request):
         server = Server.objects.create(name=name, description=description[:240], owner=request.user, invite_code=secrets.token_urlsafe(12))
         ServerMember.objects.create(server=server, user=request.user, role="owner")
         channel_name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("channel_name", "general")).lower()).strip("-")[:60] or "general"
-        channel_topic = str((data or {}).get("channel_topic", "گفتگوی عمومی")).strip()[:180]
+        channel_topic = str((data or {}).get("channel_topic", "General")).strip()[:180]
         Channel.objects.create(server=server, name=channel_name, topic=channel_topic)
     return JsonResponse({"id": server.pk, "name": server.name, "invite_code": server.invite_code}, status=201)
 
@@ -381,8 +401,12 @@ def api_channel_create(request, server_id):
     data = _body(request)
     name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("name", "")).lower()).strip("-")[:60]
     if not name: return _json_error("invalid_channel_name")
-    channel, created = Channel.objects.get_or_create(server=server, name=name)
-    return JsonResponse({"id": channel.pk, "name": channel.name}, status=201 if created else 200)
+    topic = str((data or {}).get("topic", "General")).strip()[:180]
+    channel, created = Channel.objects.get_or_create(server=server, name=name, defaults={"topic": topic})
+    if not created and topic:
+        channel.topic = topic
+        channel.save(update_fields=["topic"])
+    return JsonResponse({"id": channel.pk, "name": channel.name, "topic": channel.topic}, status=201 if created else 200)
 
 
 def _member_channel(user, channel_id):
@@ -395,7 +419,7 @@ def api_channel_messages(request, channel_id):
     channel = _member_channel(request.user, channel_id)
     if not channel: return _json_error("channel_not_found", 404)
     items = channel.messages.select_related("sender").order_by("-created_at", "-id")[:60]
-    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
         "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
         for m in reversed(list(items))]})
 
@@ -415,21 +439,46 @@ def api_channel_send(request, channel_id):
 
 
 @login_required(login_url="/")
+@require_http_methods(["PATCH", "DELETE"])
+def api_channel_message_action(request, channel_id, message_id):
+    channel = _member_channel(request.user, channel_id)
+    if not channel: return _json_error("channel_not_found", 404)
+    message = ChannelMessage.objects.filter(pk=message_id, channel=channel, sender=request.user).first()
+    if not message: return _json_error("message_not_found", 404)
+    if request.method == "DELETE":
+        message.delete()
+        return JsonResponse({"ok": True})
+    data = _body(request)
+    content = str((data or {}).get("content", "")).strip()
+    if not content: return _json_error("empty_message")
+    if len(content) > 4000: return _json_error("message_too_long")
+    message.content = content
+    message.edited_at = timezone.now()
+    message.save(update_fields=["content", "edited_at"])
+    return JsonResponse({"ok": True, "message": {"id": message.pk, "content": message.content, "edited_at": message.edited_at.isoformat()}})
+
+
+@login_required(login_url="/")
 @require_http_methods(["GET", "PATCH"])
 def api_profile(request):
     profile, _ = UserSettings.objects.get_or_create(user=request.user)
     if request.method == "GET":
         return JsonResponse({"profile": {"username": request.user.get_username(), "email": request.user.email,
             "display_name": profile.display_name, "bio": profile.bio, "status_text": profile.status_text,
-            "theme": profile.theme, "allow_direct_messages": profile.allow_direct_messages,
+            "theme": profile.theme, "avatar_data": profile.avatar_data, "allow_direct_messages": profile.allow_direct_messages,
             "show_online_status": profile.show_online_status}})
     data = _body(request)
     if data is None: return _json_error("invalid_request")
     for key, limit in (("display_name",40),("bio",180),("status_text",80)):
         if key in data: setattr(profile, key, str(data[key]).strip()[:limit])
     if "theme" in data:
-        if data["theme"] not in ("nebula","abyss","aurora","ember","sakura","cyber","lagoon","royal","solar","mono","candy","forest"): return _json_error("invalid_theme")
+        if data["theme"] not in ("fuse","nebula","abyss","aurora","ember","sakura","cyber","lagoon","royal","solar","mono","candy","forest"): return _json_error("invalid_theme")
         profile.theme = data["theme"]
+    if "avatar_data" in data:
+        avatar = str(data["avatar_data"] or "")
+        if avatar and (len(avatar) > 400000 or not re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}", avatar)):
+            return _json_error("invalid_avatar")
+        profile.avatar_data = avatar
     for key in ("allow_direct_messages","show_online_status"):
         if key in data:
             if not isinstance(data[key], bool): return _json_error("invalid_setting")
