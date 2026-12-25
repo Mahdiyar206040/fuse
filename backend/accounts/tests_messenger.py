@@ -86,6 +86,9 @@ class MessengerApiTests(TestCase):
         self.assertEqual(public.status_code, 200)
         self.assertEqual(public.json()["profile"]["avatar_data"], avatar)
         self.assertEqual(public.json()["profile"]["banner_data"], banner)
+        created = self.post_json("/api/conversations/create/", {"kind":"direct","usernames":["bob"]})
+        sent = self.post_json(f"/api/conversations/{created.json()['id']}/send/", {"content":"Profile avatar check"})
+        self.assertEqual(sent.json()["message"]["sender"]["avatar_data"], avatar)
 
     def test_profile_preferences_are_persisted(self):
         updated = self.client.patch("/api/profile/", data=json.dumps({"display_name":"Alice","theme":"aurora","bio":"Gamer"}), content_type="application/json")
