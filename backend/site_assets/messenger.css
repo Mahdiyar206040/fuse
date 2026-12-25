@@ -340,3 +340,6 @@ main{background:radial-gradient(ellipse at 50% -25%,rgba(var(--accent-rgb),.14),
 .server-image-preview img{width:100%;height:100%;object-fit:cover}
 @media(min-width:1000px){.settings-layout{grid-template-columns:1fr 1fr}.settings-layout>.settings-card:first-child{grid-column:1/-1}}
 @media(max-width:720px){.app-shell{grid-template-columns:54px minmax(0,1fr)}.profile-banner-tools{grid-template-columns:1fr 1fr}.profile-banner-preview{grid-column:1/-1}.profile-summary{align-items:center}.settings-card{padding:16px;border-radius:17px}.user-profile-card,.crop-dialog{border-radius:18px}.crop-preview-frame{width:min(100%,300px)}}
+
+/* Final navigation order and brand mark */
+.private-chat-rail{order:0}.rail-add-server{order:1}.logo img{width:100%;height:100%;object-fit:contain;padding:5px}
