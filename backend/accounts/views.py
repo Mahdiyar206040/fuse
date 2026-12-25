@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 import requests
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordResetForm
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse, HttpResponseRedirect
@@ -32,6 +33,12 @@ def _frontend_redirect(status):
 def home(request):
     from django.shortcuts import render
     return render(request, "index.html")
+
+
+@login_required(login_url="/")
+def messenger_home(request):
+    from django.shortcuts import render
+    return render(request, "messenger.html")
 
 
 def _json_error(message, status=400):
@@ -212,7 +219,7 @@ def google_callback(request):
             user.save(update_fields=["password"])
             GoogleIdentity.objects.create(user=user, google_sub=google_sub, email=email)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return _frontend_redirect("success")
+        return HttpResponseRedirect("/app/")
     except (requests.RequestException, GoogleAuthError, ValueError, KeyError, TypeError):
         request.session.flush()
         return _frontend_redirect("google_error")
