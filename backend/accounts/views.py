@@ -285,7 +285,7 @@ def api_conversations(request):
         title = c.title or (peers[0].get_username() if peers else "گفتگوی جدید")
         last = c.messages.select_related("sender").last()
         data.append({"id": c.pk, "kind": c.kind, "title": title,
-                     "members": [{"id": u.pk, "username": u.get_username()} for u in peers],
+                     "members": [_public_user_payload(u) for u in peers],
                      "last_message": ({"content": last.content, "sender": last.sender.get_username(), "created_at": last.created_at.isoformat()} if last else None)})
     return JsonResponse({"conversations": data})
 
