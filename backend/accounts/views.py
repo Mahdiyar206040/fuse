@@ -284,7 +284,7 @@ def api_conversation_create(request):
     kind = str(data.get("kind", "direct"))
     title = str(data.get("title", "")).strip()[:80]
     usernames = data.get("usernames", [])
-    if kind not in ("direct", "group") or not isinstance(usernames, list) or len(usernames) > 49:
+    if kind not in ("direct", "group") or not isinstance(usernames, list) or len(usernames) > 49 or any(not isinstance(x, str) or not x.strip() for x in usernames):
         return _json_error("invalid_conversation")
     User = get_user_model()
     peers = list(User.objects.filter(username__in=[str(x)[:150] for x in usernames]).exclude(pk=request.user.pk))
