@@ -11,7 +11,7 @@
 <body>
 <div class="app-shell">
  <aside class="rail">
-  <a class="logo" href="/" aria-label="FUSE home">F✦</a>
+  <button class="logo" id="fuseHome" type="button" aria-label="رفتن به خانه FUSE"><img data-fuse-logo alt="FUSE"></button><div class="server-rail" id="serverRail" aria-label="سرورهای من"></div><button class="rail-btn rail-add-server" id="railAddServer" type="button" aria-label="ساخت سرور">＋</button>
   <button class="rail-btn active" data-view="messages" title="پیام‌ها" aria-label="پیام‌ها">◫</button>
   <button class="rail-btn" data-view="servers" title="سرورها" aria-label="سرورها">⬡</button>
   <div class="rail-spacer"></div>
@@ -24,7 +24,7 @@
   <div class="tabs"><button class="active" data-filter="all">همه</button><button data-filter="groups">گروه‌ها</button></div>
   <div class="section-caption">گفتگوهای تو</div>
   <div id="conversations" class="conversation-list"><div class="list-loading">در حال بارگذاری گفتگوها…</div></div>
-  <footer class="account-footer"><div class="user"><i>{{ request.user.username|slice:":1"|upper }}</i><span><b>{{ request.user.username }}</b><small>حساب FUSE</small></span><button data-view="settings" aria-label="تنظیمات حساب">⚙</button><button id="logout" aria-label="خروج">⇥</button></div></footer>
+  <footer class="account-footer"><div class="user"><i>{{ request.user.username|slice:":1"|upper }}</i><span><b>{{ request.user.username }}</b><small>حساب FUSE</small></span><button data-view="settings" aria-label="تنظیمات حساب">⚙</button></div></footer>
  </aside>
  <main>
   <header class="topbar"><div class="breadcrumbs"><span class="context-mark">◫</span><b id="context">پیام‌های تو</b><small id="contextType">/ فضای گفتگو</small></div><div class="top-tools"><span class="secure-label">● ارتباط امن حساب</span><button class="icon-button" id="toggleDetails" aria-label="اطلاعات گفتگو">ⓘ</button></div></header>
@@ -50,7 +50,7 @@
      <label class="setting-row"><span><b>نمایش وضعیت آنلاین</b><small>وضعیت حضورت برای دیگران قابل مشاهده باشد</small></span><input id="showOnline" class="switch" type="checkbox"></label>
     </section>
     <section class="settings-card"><div class="card-heading"><i>✧</i><div><b>ظاهر و تم</b><small>رنگ اصلی فضای شخصی‌ات را انتخاب کن.</small></div></div>
-     <div class="theme-options"><button data-color="violet"><i></i><span>بنفش</span></button><button data-color="blue"><i></i><span>آبی</span></button><button data-color="mint"><i></i><span>نعنایی</span></button><button data-color="pink"><i></i><span>صورتی</span></button></div>
+     <div class="theme-options"><button data-color="nebula"><i></i><span>سحابی</span></button><button data-color="abyss"><i></i><span>ژرفا</span></button><button data-color="aurora"><i></i><span>شفق قطبی</span></button><button data-color="ember"><i></i><span>اخگر</span></button><button data-color="sakura"><i></i><span>شکوفه</span></button><button data-color="cyber"><i></i><span>سایبر</span></button><button data-color="lagoon"><i></i><span>تالاب</span></button><button data-color="royal"><i></i><span>سلطنتی</span></button><button data-color="solar"><i></i><span>خورشیدی</span></button><button data-color="mono"><i></i><span>مونوکروم</span></button><button data-color="candy"><i></i><span>کندی</span></button><button data-color="forest"><i></i><span>جنگل شب</span></button></div>
     </section>
    </div>
   </section>

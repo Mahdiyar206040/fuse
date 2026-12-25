@@ -89,7 +89,7 @@ class UserSettings(models.Model):
     display_name = models.CharField(max_length=40, blank=True)
     bio = models.CharField(max_length=180, blank=True)
     status_text = models.CharField(max_length=80, blank=True)
-    theme = models.CharField(max_length=16, default="violet", choices=[("violet","Violet"),("blue","Blue"),("mint","Mint"),("pink","Pink")])
+    theme = models.CharField(max_length=16, default="nebula", choices=[("nebula","Nebula"),("abyss","Abyss"),("aurora","Aurora"),("ember","Ember"),("sakura","Sakura"),("cyber","Cyber"),("lagoon","Lagoon"),("royal","Royal"),("solar","Solar"),("mono","Mono"),("candy","Candy"),("forest","Forest")])
     allow_direct_messages = models.BooleanField(default=True)
     show_online_status = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)

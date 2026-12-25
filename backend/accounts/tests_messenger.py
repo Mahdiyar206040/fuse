@@ -46,9 +46,9 @@ class MessengerApiTests(TestCase):
         self.assertEqual(self.client.get(f"/api/channels/{channel.pk}/messages/").json()["messages"][0]["content"], "Welcome!")
 
     def test_profile_preferences_are_persisted(self):
-        updated = self.client.patch("/api/profile/", data=json.dumps({"display_name":"Alice","theme":"mint","bio":"Gamer"}), content_type="application/json")
+        updated = self.client.patch("/api/profile/", data=json.dumps({"display_name":"Alice","theme":"aurora","bio":"Gamer"}), content_type="application/json")
         self.assertEqual(updated.status_code, 200)
         profile = self.alice.fuse_settings
         self.assertEqual(profile.display_name, "Alice")
-        self.assertEqual(profile.theme, "mint")
+        self.assertEqual(profile.theme, "aurora")
         self.assertEqual(profile.bio, "Gamer")
