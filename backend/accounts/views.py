@@ -375,7 +375,7 @@ def api_server_create(request):
         server = Server.objects.create(name=name, description=description[:240], owner=request.user, invite_code=secrets.token_urlsafe(12))
         ServerMember.objects.create(server=server, user=request.user, role="owner")
         channel_name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("channel_name", "general")).lower()).strip("-")[:60] or "general"
-        channel_topic = str((data or {}).get("channel_topic", "گفتگوی عمومی")).strip()[:180]
+        channel_topic = str((data or {}).get("channel_topic", "General")).strip()[:180]
         Channel.objects.create(server=server, name=channel_name, topic=channel_topic)
     return JsonResponse({"id": server.pk, "name": server.name, "invite_code": server.invite_code}, status=201)
 
