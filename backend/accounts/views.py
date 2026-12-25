@@ -436,7 +436,7 @@ def api_channel_messages(request, channel_id):
     if not channel: return _json_error("channel_not_found", 404)
     items = channel.messages.select_related("sender").order_by("-created_at", "-id")[:60]
     return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
-        "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
+        "sender": {**_public_user_payload(m.sender)}, "is_mine": m.sender_id == request.user.id}
         for m in reversed(list(items))]})
 
 
@@ -451,7 +451,7 @@ def api_channel_send(request, channel_id):
     if len(content) > 4000: return _json_error("message_too_long")
     m = ChannelMessage.objects.create(channel=channel, sender=request.user, content=content)
     return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
-        "sender": {"id": request.user.pk, "username": request.user.get_username()}, "is_mine": True}}, status=201)
+        "sender": {**_public_user_payload(request.user)}, "is_mine": True}}, status=201)
 
 
 @login_required(login_url="/")
