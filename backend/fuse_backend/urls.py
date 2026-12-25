@@ -28,4 +28,5 @@ urlpatterns = [
     path("api/channels/<int:channel_id>/send/", views.api_channel_send, name="api_channel_send"),
     path("api/channels/<int:channel_id>/messages/<int:message_id>/", views.api_channel_message_action, name="api_channel_message_action"),
     path("api/profile/", views.api_profile, name="api_profile"),
+    path("api/users/<int:user_id>/profile/", views.api_user_profile, name="api_user_profile"),
 ]
