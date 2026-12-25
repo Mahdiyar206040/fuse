@@ -340,7 +340,7 @@ def api_send_message(request, conversation_id):
 def api_servers(request):
     qs = Server.objects.filter(memberships__user=request.user).prefetch_related("channels")
     return JsonResponse({"servers": [{"id": s.pk, "name": s.name, "description": s.description,
-        "member_count": s.memberships.count(), "channels": [{"id": c.pk, "name": c.name, "topic": c.topic} for c in s.channels.all()]}
+        "member_count": s.memberships.count(), "invite_code": s.invite_code, "channels": [{"id": c.pk, "name": c.name, "topic": c.topic} for c in s.channels.all()]}
         for s in qs]})
 
 
