@@ -315,7 +315,7 @@ def api_messages(request, conversation_id):
     if before: qs = qs.filter(pk__lt=before)
     items = list(qs[:60])
     ConversationMember.objects.filter(conversation=c, user=request.user).update(last_read_at=timezone.now())
-    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
         "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
         for m in reversed(items)]})
 
@@ -419,7 +419,7 @@ def api_channel_messages(request, channel_id):
     channel = _member_channel(request.user, channel_id)
     if not channel: return _json_error("channel_not_found", 404)
     items = channel.messages.select_related("sender").order_by("-created_at", "-id")[:60]
-    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
+    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
         "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
         for m in reversed(list(items))]})
 
