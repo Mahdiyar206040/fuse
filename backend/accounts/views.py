@@ -354,7 +354,9 @@ def api_server_create(request):
     with transaction.atomic():
         server = Server.objects.create(name=name, description=description[:240], owner=request.user, invite_code=secrets.token_urlsafe(12))
         ServerMember.objects.create(server=server, user=request.user, role="owner")
-        Channel.objects.create(server=server, name="general", topic="گفتگوی عمومی")
+        channel_name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("channel_name", "general")).lower()).strip("-")[:60] or "general"
+        channel_topic = str((data or {}).get("channel_topic", "گفتگوی عمومی")).strip()[:180]
+        Channel.objects.create(server=server, name=channel_name, topic=channel_topic)
     return JsonResponse({"id": server.pk, "name": server.name, "invite_code": server.invite_code}, status=201)
 
 
@@ -426,7 +428,7 @@ def api_profile(request):
     for key, limit in (("display_name",40),("bio",180),("status_text",80)):
         if key in data: setattr(profile, key, str(data[key]).strip()[:limit])
     if "theme" in data:
-        if data["theme"] not in ("violet","blue","mint","pink"): return _json_error("invalid_theme")
+        if data["theme"] not in ("nebula","abyss","aurora","ember","sakura","cyber","lagoon","royal","solar","mono","candy","forest"): return _json_error("invalid_theme")
         profile.theme = data["theme"]
     for key in ("allow_direct_messages","show_online_status"):
         if key in data:
