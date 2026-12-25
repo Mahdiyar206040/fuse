@@ -38,12 +38,32 @@ class MessengerApiTests(TestCase):
         self.assertEqual(created.status_code, 201)
         server = Server.objects.get(pk=created.json()["id"])
         channel = Channel.objects.get(server=server, name="general")
+        self.assertEqual(channel.topic, "General")
         self.client.force_login(self.bob)
         joined = self.post_json("/api/servers/join/", {"invite_code":server.invite_code})
         self.assertEqual(joined.status_code, 200)
         sent = self.post_json(f"/api/channels/{channel.pk}/send/", {"content":"Welcome!"})
         self.assertEqual(sent.status_code, 201)
         self.assertEqual(self.client.get(f"/api/channels/{channel.pk}/messages/").json()["messages"][0]["content"], "Welcome!")
+
+    def test_own_message_can_be_edited_and_deleted_but_not_others(self):
+        created = self.post_json("/api/conversations/create/", {"kind":"direct","usernames":["bob"]})
+        conversation_id = created.json()["id"]
+        sent = self.post_json(f"/api/conversations/{conversation_id}/send/", {"content":"Original"})
+        message_id = sent.json()["message"]["id"]
+        edited = self.client.patch(f"/api/conversations/{conversation_id}/messages/{message_id}/", data=json.dumps({"content":"Edited"}), content_type="application/json")
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(Message.objects.get(pk=message_id).content, "Edited")
+        self.assertEqual(self.client.delete(f"/api/conversations/{conversation_id}/messages/{message_id}/").status_code, 200)
+        self.assertFalse(Message.objects.filter(pk=message_id).exists())
+
+    def test_profile_avatar_and_fuse_theme_are_persisted(self):
+        avatar = "data:image/png;base64," + ("A" * 64)
+        updated = self.client.patch("/api/profile/", data=json.dumps({"theme":"fuse","avatar_data":avatar}), content_type="application/json")
+        self.assertEqual(updated.status_code, 200)
+        profile = self.alice.fuse_settings
+        self.assertEqual(profile.theme, "fuse")
+        self.assertEqual(profile.avatar_data, avatar)
 
     def test_profile_preferences_are_persisted(self):
         updated = self.client.patch("/api/profile/", data=json.dumps({"display_name":"Alice","theme":"aurora","bio":"Gamer"}), content_type="application/json")
