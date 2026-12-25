@@ -79,6 +79,7 @@ class ChannelMessage(models.Model):
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_messages")
     content = models.TextField(max_length=4000)
     created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         ordering = ["created_at", "id"]
         indexes = [models.Index(fields=["channel", "created_at"], name="accounts_c_channel_7c9a1d_idx")]
