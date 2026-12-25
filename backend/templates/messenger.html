@@ -1,1 +1,69 @@
-{% load static %}<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a12"><title>FUSE — Messenger</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{% static 'site/messenger.css' %}"></head><body><div class="app-shell"><aside class="rail"><a class="logo" href="/">F✦</a><button class="rail-btn active" data-view="messages">◫</button><button class="rail-btn" data-view="servers">⬡</button><div class="rail-spacer"></div><button class="rail-btn" data-view="settings">⚙</button><button class="avatar">{{ request.user.username|slice:":1"|upper }}</button></aside><aside class="sidebar" id="sidebar"><header><div><small>YOUR SPACE</small><h1 id="sideTitle">پیام‌ها</h1></div><button id="newChat">＋</button></header><label class="search">⌕ <input id="search" placeholder="جست‌وجو در FUSE..."><kbd>⌘ K</kbd></label><div class="tabs"><button class="active" data-filter="all">همه</button><button data-filter="unread">خوانده‌نشده</button><button data-filter="groups">گروه‌ها</button></div><p class="caption">گفت‌وگوهای اخیر</p><div id="conversations"><button class="conversation active" data-name="آرین" data-kind="pv"><i class="person p1">A</i><span><b>آرین</b><small>امشب میای بازی؟ 🎮</small></span><time>۲۱:۴۸</time></button><button class="conversation" data-name="Squad Room" data-kind="group"><i class="person g1">✦</i><span><b>Squad Room <em>گروه</em></b><small>نیما: بزن بریم!</small></span><time>۲۰:۱۲</time></button><button class="conversation" data-name="نیما" data-kind="pv"><i class="person p2">N</i><span><b>نیما</b><small>ویس رو گوش دادی؟</small></span><time>دیروز</time></button><button class="conversation" data-name="Game Devs" data-kind="group"><i class="person g2">⌘</i><span><b>Game Devs <em>گروه</em></b><small>سارا: نسخه جدید آماده‌ست</small></span><time>دیروز</time></button></div><footer><div class="user"><i>{{ request.user.username|slice:":1"|upper }}</i><span><b>{{ request.user.username }}</b><small>● آنلاین</small></span><button data-view="settings">⚙</button><button id="logout">⇥</button></div></footer></aside><main><header class="topbar"><div>◫ <b id="context">آرین</b><small>/ پیام خصوصی</small></div><div class="top-tools"><span>● فضای ارتباطی تو</span><button>♧</button><button>?</button></div></header><section id="chat" class="chat"><div class="intro"><div class="orb">✦</div><small>YOUR CONNECTION, YOUR WORLD</small><h2>گفت‌وگوها از اینجا<br><span>جان می‌گیرن.</span></h2><p>فضای خودت رو بساز، با تیمت هماهنگ شو و لحظه‌ها رو به اشتراک بذار.</p></div><div id="feed"></div><div class="composer-wrap"><div class="compose-tools"><button>＋</button><button>GIF</button><button>☺</button><small>Enter برای ارسال · Shift + Enter برای خط جدید</small></div><form id="form"><textarea id="message" rows="1" placeholder="پیامت رو بنویس..."></textarea><button type="submit">➤</button></form><small class="note">پیام‌ها در حساب کاربری ذخیره می‌شوند</small></div></section><section id="servers" class="page hidden"><small>YOUR COMMUNITIES</small><h2>جایی برای <span>تیم تو.</span></h2><p>سرورها و کامیونیتی‌هایی که در آن‌ها حضور داری.</p><div class="cards" id="serverCards"><article><i>N</i><div><b>NOVA GAMING</b><small>۱٬۲۴۰ عضو · ۸۶ آنلاین</small></div><button>باز کردن</button></article><article><i>A</i><div><b>ARENA HUB</b><small>۸۶۰ عضو · ۴۲ آنلاین</small></div><button>باز کردن</button></article></div><div class="server-actions"><button class="create" id="createServer">＋<b>ساخت سرور جدید</b><small>جامعه خودت رو بساز</small></button><button class="create" id="joinServer">پیوستن با کد دعوت</button></div></section><section id="settings" class="page hidden"><small>YOUR IDENTITY</small><h2>فضای خودت، <span>قوانین خودت.</span></h2><p>حساب و تجربه FUSE رو مطابق سلیقه‌ات تنظیم کن.</p><div class="profile"><i>{{ request.user.username|slice:":1"|upper }}</i><div><b>{{ request.user.username }}</b><small>{{ request.user.email }}</small></div><button id="saveProfile">ذخیره پروفایل</button></div><div class="cards settings"><article><i>◉</i><div><b>حساب کاربری</b><input id="displayName" placeholder="نام نمایشی"><input id="bio" placeholder="درباره من"></div></article><article><i>◈</i><div><b>حریم خصوصی</b><small>وضعیت و پیام خصوصی</small><input id="statusText" placeholder="وضعیت فعلی"><label><input id="allowDM" type="checkbox" checked> دریافت پیام خصوصی</label><label><input id="showOnline" type="checkbox" checked> نمایش آنلاین بودن</label></div></article><article><i>♧</i><div><b>اعلان‌ها</b><small>مدیریت اعلان پیام‌ها و فعالیت‌ها</small><label><input type="checkbox" checked> اعلان‌های دسکتاپ</label></div></article><article><i>✧</i><div><b>ظاهر و تم</b><small>شخصی‌سازی رنگ و جلوه‌های FUSE</small><div class="swatches"><button data-color="violet"></button><button data-color="blue"></button><button data-color="mint"></button><button data-color="pink"></button></div></div></article></div></section></main><aside class="details" id="details"><header><small>CONVERSATION</small><button>×</button></header><div class="contact"><i>A</i><b>آرین</b><small>Level 12 · FUSE member</small><label>● در دسترس</label></div><section><b>درباره</b><p>همیشه آماده یک دست بازی بیشتر 🎮</p></section><section><b>فعالیت اخیر</b><p>🎮 Valorant<br><small>در حال بازی · ۲۵ دقیقه</small></p></section><section><b>اشتراک‌گذاری</b><p>▧ فایل‌های رسانه‌ای　۰</p><p>⌁ لینک‌های مشترک　۰</p></section></aside></div><div id="toast"></div><script src="{% static 'site/messenger.js' %}" defer></script></body></html>
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a12"><title>FUSE — فضای ارتباطی تو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'site/messenger.css' %}">
+</head>
+<body>
+<div class="app-shell">
+ <aside class="rail">
+  <a class="logo" href="/" aria-label="FUSE home">F✦</a>
+  <button class="rail-btn active" data-view="messages" title="پیام‌ها" aria-label="پیام‌ها">◫</button>
+  <button class="rail-btn" data-view="servers" title="سرورها" aria-label="سرورها">⬡</button>
+  <div class="rail-spacer"></div>
+  <button class="rail-btn" data-view="settings" title="تنظیمات" aria-label="تنظیمات">⚙</button>
+  <button class="avatar" data-view="settings" aria-label="پروفایل">{{ request.user.username|slice:":1"|upper }}</button>
+ </aside>
+ <aside class="sidebar" id="sidebar">
+  <header class="side-heading"><div><small>FUSE / YOUR SPACE</small><h1 id="sideTitle">پیام‌ها</h1></div><button class="icon-button" id="newChat" aria-label="گفتگوی جدید">＋</button></header>
+  <label class="search">⌕ <input id="search" type="search" placeholder="جست‌وجوی گفتگوها..." autocomplete="off"><kbd>⌘ K</kbd></label>
+  <div class="tabs"><button class="active" data-filter="all">همه</button><button data-filter="groups">گروه‌ها</button></div>
+  <div class="section-caption">گفتگوهای تو</div>
+  <div id="conversations" class="conversation-list"><div class="list-loading">در حال بارگذاری گفتگوها…</div></div>
+  <footer class="account-footer"><div class="user"><i>{{ request.user.username|slice:":1"|upper }}</i><span><b>{{ request.user.username }}</b><small>حساب FUSE</small></span><button data-view="settings" aria-label="تنظیمات حساب">⚙</button><button id="logout" aria-label="خروج">⇥</button></div></footer>
+ </aside>
+ <main>
+  <header class="topbar"><div class="breadcrumbs"><span class="context-mark">◫</span><b id="context">پیام‌های تو</b><small id="contextType">/ فضای گفتگو</small></div><div class="top-tools"><span class="secure-label">● ارتباط امن حساب</span><button class="icon-button" id="toggleDetails" aria-label="اطلاعات گفتگو">ⓘ</button></div></header>
+  <section id="chat" class="chat">
+   <div id="emptyChat" class="empty-chat"><div class="empty-orb">✦</div><small>YOUR SPACE. YOUR PEOPLE.</small><h2>ارتباطت را<br><span>از اینجا بساز.</span></h2><p>یک گفتگوی خصوصی شروع کن یا به جمع دوستانت در یک گروه بپیوند.</p><button class="primary-button" id="emptyNewChat">＋ گفتگوی جدید</button></div>
+   <div id="feed" class="feed" aria-live="polite"></div>
+   <div class="composer-wrap" id="composerWrap" hidden><div class="compose-tools"><span>Enter برای ارسال · Shift + Enter برای خط جدید</span></div><form id="form"><textarea id="message" rows="1" maxlength="4000" placeholder="پیامت رو بنویس..." aria-label="متن پیام"></textarea><button type="submit" aria-label="ارسال پیام">➤</button></form></div>
+  </section>
+  <section id="servers" class="page hidden">
+   <div class="page-heading"><div><small>YOUR COMMUNITIES</small><h2>جمع خودت را <span>پیدا کن.</span></h2><p>سرورها و کامیونیتی‌هایی که در آن‌ها عضو هستی.</p></div><div class="page-actions"><button class="secondary-button" id="joinServer">پیوستن با کد دعوت</button><button class="primary-button" id="createServer">＋ ساخت سرور</button></div></div>
+   <div id="serverCards" class="server-grid"><div class="list-loading">در حال بارگذاری سرورها…</div></div>
+  </section>
+  <section id="settings" class="page hidden">
+   <div class="page-heading"><div><small>YOUR IDENTITY</small><h2>تنظیمات <span>حساب تو.</span></h2><p>اطلاعات و تجربه FUSE را مطابق سلیقه‌ات تنظیم کن.</p></div></div>
+   <div class="settings-layout">
+    <section class="settings-card"><div class="card-heading"><i>◉</i><div><b>پروفایل کاربری</b><small>اطلاعاتی که دیگران در FUSE می‌بینند.</small></div></div>
+     <div class="profile-summary"><i>{{ request.user.username|slice:":1"|upper }}</i><div><b>{{ request.user.username }}</b><small>{{ request.user.email }}</small></div><span class="account-tag">حساب فعال</span></div>
+     <div class="field-grid"><label class="field"><span>نام نمایشی</span><input id="displayName" maxlength="40" placeholder="مثلاً Mahdi" autocomplete="nickname"><small>این نام در گفتگوها نمایش داده می‌شود.</small></label><label class="field"><span>وضعیت فعلی</span><input id="statusText" maxlength="80" placeholder="الان مشغول چه کاری هستی؟"></label><label class="field full"><span>درباره من</span><textarea id="bio" maxlength="180" rows="3" placeholder="کمی درباره خودت بنویس..."></textarea><small id="bioCount">۰ از ۱۸۰ نویسه</small></label></div>
+     <div class="card-actions"><span id="profileState" class="save-state">تغییرات ذخیره‌نشده</span><button class="primary-button" id="saveProfile">ذخیره تغییرات</button></div>
+    </section>
+    <section class="settings-card"><div class="card-heading"><i>◈</i><div><b>حریم خصوصی</b><small>کنترل کن دیگران چطور با تو ارتباط بگیرند.</small></div></div>
+     <label class="setting-row"><span><b>دریافت پیام خصوصی</b><small>اجازه شروع گفتگوی خصوصی به دیگر کاربران</small></span><input id="allowDM" class="switch" type="checkbox"></label>
+     <label class="setting-row"><span><b>نمایش وضعیت آنلاین</b><small>وضعیت حضورت برای دیگران قابل مشاهده باشد</small></span><input id="showOnline" class="switch" type="checkbox"></label>
+    </section>
+    <section class="settings-card"><div class="card-heading"><i>✧</i><div><b>ظاهر و تم</b><small>رنگ اصلی فضای شخصی‌ات را انتخاب کن.</small></div></div>
+     <div class="theme-options"><button data-color="violet"><i></i><span>بنفش</span></button><button data-color="blue"><i></i><span>آبی</span></button><button data-color="mint"><i></i><span>نعنایی</span></button><button data-color="pink"><i></i><span>صورتی</span></button></div>
+    </section>
+   </div>
+  </section>
+ </main>
+ <aside class="details hidden" id="details"><header><small>CONVERSATION DETAILS</small><button class="icon-button" id="closeDetails">×</button></header><div id="detailsContent" class="details-empty">با انتخاب یک گفتگو، اطلاعات آن اینجا نمایش داده می‌شود.</div></aside>
+</div>
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+ <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <button class="modal-close" id="modalClose" aria-label="بستن">×</button>
+  <div class="modal-symbol">✦</div><small class="eyebrow">FUSE WORKSPACE</small><h2 id="modalTitle">ایجاد مورد جدید</h2><p id="modalDescription"></p>
+  <form id="modalForm"><div id="modalFields"></div><div class="modal-actions"><button type="button" class="secondary-button" id="modalCancel">انصراف</button><button type="submit" class="primary-button" id="modalSubmit">ادامه</button></div></form>
+ </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="{% static 'site/messenger.js' %}" defer></script>
+</body></html>
