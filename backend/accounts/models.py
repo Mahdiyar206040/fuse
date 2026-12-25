@@ -43,7 +43,7 @@ class Message(models.Model):
 
     class Meta:
         ordering = ["created_at", "id"]
-        indexes = [models.Index(fields=["conversation", "created_at"])]
+        indexes = [models.Index(fields=["conversation", "created_at"], name="accounts_m_convers_1f2c7d_idx")]
 
 
 class Server(models.Model):
@@ -81,7 +81,7 @@ class ChannelMessage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ["created_at", "id"]
-        indexes = [models.Index(fields=["channel", "created_at"])]
+        indexes = [models.Index(fields=["channel", "created_at"], name="accounts_c_channel_7c9a1d_idx")]
 
 
 class UserSettings(models.Model):
