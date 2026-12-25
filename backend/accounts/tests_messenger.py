@@ -34,11 +34,12 @@ class MessengerApiTests(TestCase):
         self.assertEqual(self.post_json(f"/api/conversations/{c.pk}/send/", {"content":"intrude"}).status_code, 404)
 
     def test_server_creation_invite_join_and_channel_message(self):
-        created = self.post_json("/api/servers/create/", {"name":"NOVA GAMING","description":"A gaming community"})
+        created = self.post_json("/api/servers/create/", {"name":"NOVA GAMING","description":"A gaming community","image_data":"data:image/png;base64,"+("A"*64)})
         self.assertEqual(created.status_code, 201)
         server = Server.objects.get(pk=created.json()["id"])
         channel = Channel.objects.get(server=server, name="general")
         self.assertEqual(channel.topic, "General")
+        self.assertTrue(server.image_data.startswith("data:image/png;base64,"))
         self.client.force_login(self.bob)
         joined = self.post_json("/api/servers/join/", {"invite_code":server.invite_code})
         self.assertEqual(joined.status_code, 200)
@@ -72,11 +73,19 @@ class MessengerApiTests(TestCase):
 
     def test_profile_avatar_and_fuse_theme_are_persisted(self):
         avatar = "data:image/png;base64," + ("A" * 64)
-        updated = self.client.patch("/api/profile/", data=json.dumps({"theme":"fuse","avatar_data":avatar}), content_type="application/json")
+        banner = "data:image/webp;base64," + ("B" * 64)
+        updated = self.client.patch("/api/profile/", data=json.dumps({"theme":"fuse","avatar_data":avatar,"banner_data":banner,"username":"alice_new"}), content_type="application/json")
         self.assertEqual(updated.status_code, 200)
         profile = self.alice.fuse_settings
         self.assertEqual(profile.theme, "fuse")
         self.assertEqual(profile.avatar_data, avatar)
+        self.assertEqual(profile.banner_data, banner)
+        self.alice.refresh_from_db()
+        self.assertEqual(self.alice.username, "alice_new")
+        public = self.client.get(f"/api/users/{self.alice.pk}/profile/")
+        self.assertEqual(public.status_code, 200)
+        self.assertEqual(public.json()["profile"]["avatar_data"], avatar)
+        self.assertEqual(public.json()["profile"]["banner_data"], banner)
 
     def test_profile_preferences_are_persisted(self):
         updated = self.client.patch("/api/profile/", data=json.dumps({"display_name":"Alice","theme":"aurora","bio":"Gamer"}), content_type="application/json")
