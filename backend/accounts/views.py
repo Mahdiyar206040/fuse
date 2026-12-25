@@ -261,6 +261,20 @@ def _member_conversation(user, conversation_id):
     return Conversation.objects.filter(pk=conversation_id, memberships__user=user).first()
 
 
+def _image_data_valid(value, max_length):
+    return isinstance(value, str) and len(value) <= max_length and bool(re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}", value))
+
+
+def _public_user_payload(user):
+    profile, _ = UserSettings.objects.get_or_create(user=user)
+    return {
+        "id": user.pk, "username": user.get_username(),
+        "display_name": profile.display_name, "bio": profile.bio,
+        "status_text": profile.status_text, "avatar_data": profile.avatar_data,
+        "banner_data": profile.banner_data,
+    }
+
+
 @login_required(login_url="/")
 @require_GET
 def api_conversations(request):
@@ -271,7 +285,7 @@ def api_conversations(request):
         title = c.title or (peers[0].get_username() if peers else "گفتگوی جدید")
         last = c.messages.select_related("sender").last()
         data.append({"id": c.pk, "kind": c.kind, "title": title,
-                     "members": [{"id": u.pk, "username": u.get_username()} for u in peers],
+                     "members": [_public_user_payload(u) for u in peers],
                      "last_message": ({"content": last.content, "sender": last.sender.get_username(), "created_at": last.created_at.isoformat()} if last else None)})
     return JsonResponse({"conversations": data})
 
@@ -316,7 +330,7 @@ def api_messages(request, conversation_id):
     items = list(qs[:60])
     ConversationMember.objects.filter(conversation=c, user=request.user).update(last_read_at=timezone.now())
     return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
-        "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
+        "sender": {**_public_user_payload(m.sender)}, "is_mine": m.sender_id == request.user.id}
         for m in reversed(items)]})
 
 
@@ -332,7 +346,7 @@ def api_send_message(request, conversation_id):
     m = Message.objects.create(conversation=c, sender=request.user, content=content)
     Conversation.objects.filter(pk=c.pk).update(updated_at=timezone.now())
     return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
-        "sender": {"id": request.user.pk, "username": request.user.get_username()}, "is_mine": True}}, status=201)
+        "sender": {**_public_user_payload(request.user)}, "is_mine": True}}, status=201)
 
 
 @login_required(login_url="/")
@@ -360,7 +374,7 @@ def api_message_action(request, conversation_id, message_id):
 def api_servers(request):
     qs = Server.objects.filter(memberships__user=request.user).prefetch_related("channels")
     return JsonResponse({"servers": [{"id": s.pk, "name": s.name, "description": s.description,
-        "member_count": s.memberships.count(), "invite_code": s.invite_code, "channels": [{"id": c.pk, "name": c.name, "topic": c.topic} for c in s.channels.all()]}
+        "member_count": s.memberships.count(), "invite_code": s.invite_code, "image_data": s.image_data, "channels": [{"id": c.pk, "name": c.name, "topic": c.topic} for c in s.channels.all()]}
         for s in qs]})
 
 
@@ -371,8 +385,10 @@ def api_server_create(request):
     name = str((data or {}).get("name", "")).strip()
     description = str((data or {}).get("description", "")).strip()
     if not 2 <= len(name) <= 80: return _json_error("invalid_server_name")
+    image_data = str((data or {}).get("image_data", ""))
+    if image_data and not _image_data_valid(image_data, 600000): return _json_error("invalid_server_image")
     with transaction.atomic():
-        server = Server.objects.create(name=name, description=description[:240], owner=request.user, invite_code=secrets.token_urlsafe(12))
+        server = Server.objects.create(name=name, description=description[:240], image_data=image_data, owner=request.user, invite_code=secrets.token_urlsafe(12))
         ServerMember.objects.create(server=server, user=request.user, role="owner")
         channel_name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("channel_name", "general")).lower()).strip("-")[:60] or "general"
         channel_topic = str((data or {}).get("channel_topic", "General")).strip()[:180]
@@ -420,7 +436,7 @@ def api_channel_messages(request, channel_id):
     if not channel: return _json_error("channel_not_found", 404)
     items = channel.messages.select_related("sender").order_by("-created_at", "-id")[:60]
     return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
-        "sender": {"id": m.sender_id, "username": m.sender.get_username()}, "is_mine": m.sender_id == request.user.id}
+        "sender": {**_public_user_payload(m.sender)}, "is_mine": m.sender_id == request.user.id}
         for m in reversed(list(items))]})
 
 
@@ -435,7 +451,7 @@ def api_channel_send(request, channel_id):
     if len(content) > 4000: return _json_error("message_too_long")
     m = ChannelMessage.objects.create(channel=channel, sender=request.user, content=content)
     return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
-        "sender": {"id": request.user.pk, "username": request.user.get_username()}, "is_mine": True}}, status=201)
+        "sender": {**_public_user_payload(request.user)}, "is_mine": True}}, status=201)
 
 
 @login_required(login_url="/")
@@ -459,16 +475,34 @@ def api_channel_message_action(request, channel_id, message_id):
 
 
 @login_required(login_url="/")
+@require_GET
+def api_user_profile(request, user_id):
+    User = get_user_model()
+    user = User.objects.filter(pk=user_id).first()
+    if not user: return _json_error("user_not_found", 404)
+    profile, _ = UserSettings.objects.get_or_create(user=user)
+    online = bool(profile.show_online_status) if user.pk != request.user.pk else True
+    return JsonResponse({"profile": {**_public_user_payload(user), "online": online}})
+
+
+@login_required(login_url="/")
 @require_http_methods(["GET", "PATCH"])
 def api_profile(request):
     profile, _ = UserSettings.objects.get_or_create(user=request.user)
     if request.method == "GET":
         return JsonResponse({"profile": {"username": request.user.get_username(), "email": request.user.email,
             "display_name": profile.display_name, "bio": profile.bio, "status_text": profile.status_text,
-            "theme": profile.theme, "avatar_data": profile.avatar_data, "allow_direct_messages": profile.allow_direct_messages,
+            "theme": profile.theme, "avatar_data": profile.avatar_data, "banner_data": profile.banner_data, "allow_direct_messages": profile.allow_direct_messages,
             "show_online_status": profile.show_online_status}})
     data = _body(request)
     if data is None: return _json_error("invalid_request")
+    if "username" in data:
+        username = str(data["username"]).strip()
+        if not re.fullmatch(r"[\w.@+-]{3,30}", username): return _json_error("invalid_username")
+        User = get_user_model()
+        if User.objects.exclude(pk=request.user.pk).filter(username__iexact=username).exists(): return _json_error("username_taken", 409)
+        request.user.username = username
+        request.user.save(update_fields=["username"])
     for key, limit in (("display_name",40),("bio",180),("status_text",80)):
         if key in data: setattr(profile, key, str(data[key]).strip()[:limit])
     if "theme" in data:
@@ -476,9 +510,12 @@ def api_profile(request):
         profile.theme = data["theme"]
     if "avatar_data" in data:
         avatar = str(data["avatar_data"] or "")
-        if avatar and (len(avatar) > 400000 or not re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}", avatar)):
-            return _json_error("invalid_avatar")
+        if avatar and not _image_data_valid(avatar, 400000): return _json_error("invalid_avatar")
         profile.avatar_data = avatar
+    if "banner_data" in data:
+        banner = str(data["banner_data"] or "")
+        if banner and not _image_data_valid(banner, 800000): return _json_error("invalid_banner")
+        profile.banner_data = banner
     for key in ("allow_direct_messages","show_online_status"):
         if key in data:
             if not isinstance(data[key], bool): return _json_error("invalid_setting")

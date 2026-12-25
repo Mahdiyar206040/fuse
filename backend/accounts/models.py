@@ -51,6 +51,7 @@ class Server(models.Model):
     description = models.CharField(max_length=240, blank=True)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="owned_servers")
     invite_code = models.CharField(max_length=24, unique=True)
+    image_data = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
 
@@ -92,6 +93,7 @@ class UserSettings(models.Model):
     status_text = models.CharField(max_length=80, blank=True)
     theme = models.CharField(max_length=16, default="fuse", choices=[("fuse","FUSE"),("nebula","Nebula"),("abyss","Abyss"),("aurora","Aurora"),("ember","Ember"),("sakura","Sakura"),("cyber","Cyber"),("lagoon","Lagoon"),("royal","Royal"),("solar","Solar"),("mono","Mono"),("candy","Candy"),("forest","Forest")])
     avatar_data = models.TextField(blank=True, default="")
+    banner_data = models.TextField(blank=True, default="")
     allow_direct_messages = models.BooleanField(default=True)
     show_online_status = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
