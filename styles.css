@@ -9,3 +9,53 @@ body[dir="ltr"] .hero-copy,body[dir="ltr"] .intro-text,body[dir="ltr"] .section-
 @media(max-width:700px){.topbar{height:70px;padding:0 5%}.brand{font-size:20px}.brand-mark{width:32px;height:32px}.nav-links{display:none;position:absolute;top:69px;left:0;right:0;padding:20px 6%;background:#0d0d1b;border-bottom:1px solid var(--line);flex-direction:column;gap:20px}.nav-links.open{display:flex}.header-actions{margin-inline-start:auto}.lang-switch{padding:9px 10px;font-size:10px}.nav-cta{padding:10px 11px;font-size:9px}.menu-toggle{display:flex;flex-direction:column;gap:5px;padding:8px;margin-inline-start:8px}.menu-toggle span{width:19px;height:1px;background:white}.hero{padding:60px 6% 60px;min-height:auto;gap:30px}.hero h1{font-size:clamp(45px,12vw,70px)}.hero-lead{font-size:12px}.hero-actions{gap:14px;flex-wrap:wrap}.button{padding:13px 14px;font-size:10px}.hero-proof{margin-top:28px}.hero-visual{padding:26px 0}.app-window{transform:none;animation:floatMobile 7s ease-in-out infinite;width:100%}@keyframes floatMobile{50%{transform:translateY(-8px)}}.app-layout{grid-template-columns:38px 112px 1fr;min-height:290px}.app-rail{gap:10px}.app-sidebar{padding:13px 7px}.space-item{font-size:6px;gap:4px;padding:0 3px}.space-symbol{width:15px;height:15px}.mini-profile{width:98px}.chat-panel{padding:0 9px 10px}.chat-head{height:49px}.chat-tools{gap:7px}.chat-input{left:9px;right:9px;bottom:10px}.float-tag{padding:8px 10px}.tag-top{right:-2%;top:0}.tag-bottom{left:-3%;bottom:0}.orbit{display:none}.intro,.features,.manifesto,.join-section{padding-inline:6%}.intro{padding-top:80px;padding-bottom:70px}.intro-grid{grid-template-columns:1fr;gap:20px}.intro h2,.section-heading h2,.manifesto h2{font-size:clamp(33px,9vw,49px)}.intro-text{font-size:12px}.features{padding-bottom:70px}.section-heading{display:block}.section-heading>p{margin-top:18px}.feature-grid{grid-template-columns:1fr}.feature-large{grid-column:auto}.feature-card{min-height:315px}.feature-art{height:145px}.manifesto{padding-bottom:75px}.manifesto-card{padding:38px 23px}.manifesto-stamp{position:relative;right:auto;top:auto;transform:none;justify-content:flex-start;margin:20px 0}.manifesto-stamp img{width:65px;height:65px}.manifesto p{font-size:11px}.join-section{padding-bottom:75px}.footer{padding:22px 6%;flex-wrap:wrap}.footer>span{display:none}.footer small{margin-inline-start:auto}.auth-modal{padding:26px 21px}.auth-modal h2{font-size:24px}}
 @media(max-width:390px){.app-layout{grid-template-columns:34px 94px 1fr}.app-sidebar{font-size:7px}.space-item{font-size:5px}.chat-tools{display:none}.float-tag{transform:scale(.88)}.nav-cta{font-size:8px}.hero-actions{gap:8px}.button{padding:12px 11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+
+
+/* Persian typography and layout refinement */
+body[dir="rtl"]{font-family:"Vazirmatn",Tahoma,sans-serif;letter-spacing:0}
+body[dir="rtl"] .topbar{direction:rtl}
+body[dir="rtl"] .nav-links{font-size:13px;letter-spacing:0}
+body[dir="rtl"] .eyebrow,body[dir="rtl"] .section-kicker{font-family:"Vazirmatn",sans-serif;letter-spacing:0;font-size:12px}
+body[dir="rtl"] h1{font-family:"Vazirmatn",sans-serif;font-size:clamp(38px,4.6vw,66px);line-height:1.55;letter-spacing:0;font-weight:800}
+body[dir="rtl"] .intro h2,body[dir="rtl"] .section-heading h2,body[dir="rtl"] .manifesto h2,body[dir="rtl"] .join-inner h2{font-family:"Vazirmatn",sans-serif;letter-spacing:0;line-height:1.65}
+body[dir="rtl"] .hero-lead,body[dir="rtl"] .intro-text,body[dir="rtl"] .section-heading>p,body[dir="rtl"] .feature-card p,body[dir="rtl"] .manifesto p,body[dir="rtl"] .join-inner p{font-family:"Vazirmatn",sans-serif;font-size:14px;line-height:2.15;letter-spacing:0}
+body[dir="rtl"] .hero{grid-template-columns:1fr 1fr;gap:5%;padding-top:75px;padding-bottom:90px}
+body[dir="rtl"] .hero-copy{max-width:570px}
+body[dir="rtl"] .hero-lead{max-width:520px}
+body[dir="rtl"] .hero-actions{gap:26px}
+body[dir="rtl"] .button,body[dir="rtl"] .nav-cta,body[dir="rtl"] .lang-switch{font-family:"Vazirmatn",sans-serif;font-size:13px;letter-spacing:0}
+body[dir="rtl"] .intro-grid{grid-template-columns:1.15fr .85fr;gap:7%;align-items:center}
+body[dir="rtl"] .feature-card h3{font-family:"Vazirmatn",sans-serif;font-size:17px;line-height:1.8}
+body[dir="rtl"] .manifesto-card{padding:58px 7%}
+body[dir="rtl"] .manifesto p{max-width:540px}
+body[dir="rtl"] .auth-modal{font-family:"Vazirmatn",sans-serif}
+body[dir="rtl"] .auth-modal h2{font-family:"Vazirmatn",sans-serif;line-height:1.7}
+body[dir="rtl"] .auth-kicker,body[dir="rtl"] .auth-subtitle,body[dir="rtl"] .auth-tab,body[dir="rtl"] .google-button,body[dir="rtl"] .auth-modal label,body[dir="rtl"] .field-hint,body[dir="rtl"] .legal-note{font-family:"Vazirmatn",sans-serif;font-size:12px;letter-spacing:0;line-height:1.9}
+body[dir="rtl"] .auth-modal input{text-align:right;direction:rtl}
+body[dir="rtl"] .footer{font-family:"Vazirmatn",sans-serif;letter-spacing:0;font-size:12px}
+body[dir="rtl"] .ticker-track{font-family:"Vazirmatn",sans-serif;letter-spacing:0;font-size:12px}
+@media(max-width:900px){
+ body[dir="rtl"] .hero{grid-template-columns:1fr;padding-top:58px;gap:18px}
+ body[dir="rtl"] .hero-copy{max-width:680px;margin:auto;width:100%}
+ body[dir="rtl"] .hero-visual{width:100%;max-width:680px;margin:auto}
+ body[dir="rtl"] .intro-grid{grid-template-columns:1fr;gap:22px}
+ body[dir="rtl"] .section-heading{align-items:flex-start;gap:18px;flex-direction:column}
+ body[dir="rtl"] .manifesto-stamp{opacity:.22;right:4%}
+}
+@media(max-width:600px){
+ body[dir="rtl"] h1{font-size:clamp(34px,9vw,48px);line-height:1.6}
+ body[dir="rtl"] .hero{padding:48px 6% 70px}
+ body[dir="rtl"] .hero-lead{font-size:13px}
+ body[dir="rtl"] .hero-actions{flex-wrap:wrap;gap:16px}
+ body[dir="rtl"] .hero-proof{font-size:11px;line-height:1.9;align-items:flex-start}
+ body[dir="rtl"] .hero-visual{padding:28px 0}
+ body[dir="rtl"] .app-window{transform:none}
+ body[dir="rtl"] .ticker-track{justify-content:flex-start}
+ body[dir="rtl"] .intro{padding-top:75px;padding-bottom:70px}
+ body[dir="rtl"] .intro h2,body[dir="rtl"] .section-heading h2,body[dir="rtl"] .manifesto h2{font-size:clamp(28px,7vw,40px)}
+ body[dir="rtl"] .feature-grid{grid-template-columns:1fr}
+ body[dir="rtl"] .feature-card{min-height:320px}
+ body[dir="rtl"] .manifesto-card{padding:38px 7%}
+ body[dir="rtl"] .manifesto-stamp{display:none}
+ body[dir="rtl"] .footer{flex-wrap:wrap;justify-content:center;text-align:center}
+}
