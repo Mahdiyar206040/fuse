@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 
+
 class GoogleIdentity(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="google_identities")
     google_sub = models.CharField(max_length=255, unique=True)
@@ -9,3 +10,86 @@ class GoogleIdentity(models.Model):
 
     def __str__(self):
         return self.email
+
+
+class Conversation(models.Model):
+    DIRECT = "direct"
+    GROUP = "group"
+    KIND_CHOICES = [(DIRECT, "Direct"), (GROUP, "Group")]
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES)
+    title = models.CharField(max_length=80, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="created_conversations")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class ConversationMember(models.Model):
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="conversation_memberships")
+    role = models.CharField(max_length=12, default="member")
+    joined_at = models.DateTimeField(auto_now_add=True)
+    last_read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["conversation", "user"], name="uniq_conversation_member")]
+
+
+class Message(models.Model):
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_messages")
+    content = models.TextField(max_length=4000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["conversation", "created_at"])]
+
+
+class Server(models.Model):
+    name = models.CharField(max_length=80)
+    description = models.CharField(max_length=240, blank=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="owned_servers")
+    invite_code = models.CharField(max_length=24, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ServerMember(models.Model):
+    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_memberships")
+    role = models.CharField(max_length=12, default="member")
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["server", "user"], name="uniq_server_member")]
+
+
+class Channel(models.Model):
+    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="channels")
+    name = models.SlugField(max_length=60)
+    topic = models.CharField(max_length=180, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["server", "name"], name="uniq_server_channel")]
+
+
+class ChannelMessage(models.Model):
+    channel = models.ForeignKey(Channel, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_messages")
+    content = models.TextField(max_length=4000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["channel", "created_at"])]
+
+
+class UserSettings(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="fuse_settings")
+    display_name = models.CharField(max_length=40, blank=True)
+    bio = models.CharField(max_length=180, blank=True)
+    status_text = models.CharField(max_length=80, blank=True)
+    theme = models.CharField(max_length=16, default="violet", choices=[("violet","Violet"),("blue","Blue"),("mint","Mint"),("pink","Pink")])
+    allow_direct_messages = models.BooleanField(default=True)
+    show_online_status = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
