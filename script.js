@@ -2,16 +2,16 @@
   const translations = {
     fa: {
       navAbout:"درباره فیوز",navFeatures:"امکانات",navCommunity:"جامعه گیمرها",getStarted:"شروع کنید",
-      eyebrow:"فضای بعدی دنیای گیمینگ تو",heroTitle:'فقط چت نیست؛<br><span class="gradient-text">اینجا خانه</span> <span class="outline-text">تیم توست.</span>',
-      heroLead:"جایی برای دور هم جمع شدن، ساختن تیم، گپ زدن و شروع ماجراجویی بعدی؛ همه در یک فضای اختصاصی برای گیمرها.",joinFuse:"ورود به دنیای FUSE",explore:"کشف امکانات",proof:"برای آدم‌هایی ساخته شده که بازی را با هم تجربه می‌کنند.",
+      eyebrow:"جایی برای هم‌تیمی‌ها، گفت‌وگوها و بازی‌های بعدی",heroTitle:'بازی فقط شروع ماجراست؛<br><span class="gradient-text">تیمت را</span> <span class="outline-text">اینجا پیدا کن.</span>',
+      heroLead:"FUSE فضایی برای ساختن جمع خودت است؛ با دوستانت حرف بزن، برای بازی هماهنگ شو و ارتباطت را بیرون از مسابقه هم نگه دار.",joinFuse:"ورود به دنیای FUSE",explore:"کشف امکانات",proof:"برای وقت‌هایی که بازی با دوستان، بهتر می‌شود.",
       squadUp:"تیمت رو جمع کن",squadSub:"همه آدم‌هات، یک‌جا",inSync:"همگام و آماده",inSyncSub:"همیشه در جریان",yourSpaces:"فضاهای تو",channels:"کانال‌ها",readyToPlay:"آماده بازی",goodGames:"بازی خوب با ارتباط خوب شروع می‌شه.",squadHere:"تیمت اینجاست",msgOne:"کی پایه یه دست دیگه‌ست؟ ⚡",msgTwo:"من هستم؛ دعوت‌نامه رو می‌فرستم 🎮",session:"جلسه بازی گروهی",players:"۳ بازیکن · آماده شروع",msgThree:"امشب قراره عالی بشه.",messagePlaceholder:"پیام به #general",scroll:"برای کشف بیشتر اسکرول کن",
       ticker1:"با هم بازی کنید",ticker2:"آدم‌های خودت رو پیدا کن",ticker3:"همیشه متصل بمون",ticker4:"هر لحظه، یک خاطره",idea:"ایده FUSE",
-      introTitle:'بازی‌ها شما رو کنار هم میارن؛<br><span class="gradient-text">FUSE کنار هم نگه‌تون می‌داره.</span>',introText:"یک پیام‌رسان با محوریت گیمینگ، برای شیوه‌ای که گیمرها واقعاً با هم ارتباط می‌گیرند. فضای خودت، آدم‌های خودت و انرژی تیمی که همیشه همراهته.",
-      builtForCrew:"برای تیم تو ساخته شده",featuresTitle:'قدرت واقعی،<br><span class="gradient-text">در ارتباطه.</span>',featuresLead:"همه‌چیز از آدم‌ها شروع می‌شه. FUSE قراره دنیای ارتباطی گیمرها رو در یک فضای منسجم کنار هم بیاره.",
-      crewSpace:"تیم تو، فضای تو",featureOneTitle:"تیمت رو نزدیک‌تر کن.",featureOneText:"برای آدم‌های خودت، گفت‌وگوها و لحظه‌های بین مسابقه‌ها یک خانه بساز.",featureTwoTitle:"ارتباط رو زنده نگه دار.",featureTwoText:"در جریان گفت‌وگو بمون و تیمت رو هماهنگ نگه دار.",featureThreeTitle:"با فرهنگ گیمینگ هماهنگ.",featureThreeText:"یک فضای اجتماعی تازه با هویت، سبک و انرژی دنیای بازی.",
-      yourSpace:"این‌جا فضای توئه",manifestoTitle:'فقط آنلاین نباش؛<br><span class="gradient-text">با هم زندگی‌ش کن.</span>',manifestoText:'لحظه‌های حساس، شب‌های طولانی، و هر بار که می‌گی «فقط یه دست دیگه». همه رو با FUSE کنار هم بیار.',discoverNext:"قدم بعدی رو شروع کن",nextMatch:"مسابقه بعدی از اینجا شروع می‌شه",ready:'آماده‌ای <span class="gradient-text">FUSE</span> بشی؟',joinText:"ما داریم خانه تازه‌ای برای ارتباط گیمرها می‌سازیم. شروع ماجرا همین‌جاست.",createAccount:"ساخت حساب کاربری",footerLine:"بازی کن. با هم بمون.",backTop:"بازگشت به بالا ↑",
-      authKicker:"به جمع خودت خوش اومدی",authTitle:"حساب FUSE تو",authSubtitle:"برای شروع، روش ورودت رو انتخاب کن.",tabSignup:"ساخت حساب",tabLogin:"ورود",googleContinue:"ادامه با Google",orEmail:"یا با ایمیل ادامه بده",emailLabel:"آدرس ایمیل",usernameLabel:"نام کاربری",passwordLabel:"رمز عبور",passwordHint:"حداقل ۸ کاراکتر؛ رمزت رو با کسی به اشتراک نذار.",otpLabel:"کد تأیید ایمیل",otpHint:"کدی که به ایمیلت ارسال شده وارد کن.",sendOtp:"ارسال کد یک‌بارمصرف",verifyOtp:"تأیید کد و ادامه",loginOtp:"ارسال کد ورود",legal:"با ادامه دادن، با شرایط استفاده و حریم خصوصی FUSE موافقت می‌کنی.",authFoot:"ساخته‌شده برای گیمرها، با فکر امنیت.",
-      needBackend:"رابط آماده است؛ برای فعال شدن ورود واقعی باید سرویس احراز هویت و ایمیل متصل شود.",needGoogle:"ورود گوگل هنوز به OAuth Client ID و آدرس بازگشت امن متصل نشده است.",invalidEmail:"لطفاً یک ایمیل معتبر وارد کن.",invalidSignup:"نام کاربری باید حداقل ۳ کاراکتر و رمز عبور حداقل ۸ کاراکتر باشد.",otpSentDemo:"این فرم هنوز به سرور متصل نیست؛ هیچ کدی ارسال نشده است.",otpVerifyDemo:"تأیید کد تا زمان اتصال سرور فعال نیست.",tabLoginTitle:"ورود به FUSE"
+      introTitle:'بازی شما را آشنا می‌کند؛<br><span class="gradient-text">ارتباط، تیمتان را کنار هم نگه می‌دارد.</span>',introText:"FUSE برای ارتباط روزمره‌ی گیمرها طراحی می‌شود؛ جایی برای گفت‌وگو، هماهنگی با هم‌تیمی‌ها و ساختن جمعی که بعد از پایان بازی هم ادامه دارد.",
+      builtForCrew:"برای تیم تو ساخته شده",featuresTitle:'قدرت واقعی،<br><span class="gradient-text">در ارتباطه.</span>',featuresLead:"قرار است ابزارهای ارتباطی موردنیاز یک گروه بازی در یک فضای ساده و منظم کنار هم قرار بگیرند.",
+      crewSpace:"تیم تو، فضای تو",featureOneTitle:"گروه خودت را بساز.",featureOneText:"دوستانت را در یک جمع کنار هم داشته باش و گفت‌وگوهایتان را مرتب نگه دار.",featureTwoTitle:"در ارتباط بمان.",featureTwoText:"برای بازی بعدی هماهنگ شوید و گفت‌وگو را ادامه دهید.",featureThreeTitle:"ساخته‌شده برای جمع‌های بازی.",featureThreeText:"فضایی با ابزارها و حال‌وهوایی که گروه‌های بازی به آن نیاز دارند.",
+      yourSpace:"این‌جا فضای توئه",manifestoTitle:'بازی تمام می‌شود؛<br><span class="gradient-text">رفاقت ادامه دارد.</span>',manifestoText:'از هماهنگی برای یک مسابقه تا گپ‌های بعد از بازی؛ ارتباط گروهت را در FUSE ادامه بده.',discoverNext:"قدم بعدی رو شروع کن",nextMatch:"مسابقه بعدی از اینجا شروع می‌شه",ready:'می‌خواهی <span class="gradient-text">FUSE</span> را امتحان کنی؟',joinText:"FUSE در حال ساخته‌شدن است؛ اگر به یک فضای ارتباطی مخصوص گروه بازی‌ات نیاز داری، اینجا را دنبال کن.",createAccount:"ساخت حساب",footerLine:"بازی کن. با هم بمون.",backTop:"بازگشت به بالا ↑",
+      authKicker:"به FUSE خوش آمدی",authTitle:"حساب FUSE تو",authSubtitle:"برای ورود، یکی از روش‌های زیر را انتخاب کن.",tabSignup:"ساخت حساب",tabLogin:"ورود",googleContinue:"ادامه با Google",orEmail:"یا با ایمیل ادامه بده (به‌زودی)",emailLabel:"آدرس ایمیل",usernameLabel:"نام کاربری",passwordLabel:"رمز عبور",passwordHint:"حداقل ۸ کاراکتر؛ رمزت رو با کسی به اشتراک نذار.",otpLabel:"کد تأیید ایمیل",otpHint:"کدی که به ایمیلت ارسال شده وارد کن.",sendOtp:"ورود با ایمیل به‌زودی فعال می‌شود",verifyOtp:"تأیید کد و ادامه",loginOtp:"ارسال کد ورود",legal:"با ادامه دادن، با شرایط استفاده و حریم خصوصی FUSE موافقت می‌کنی.",authFoot:"ساخته‌شده برای گیمرها، با فکر امنیت.",
+      needBackend:"رابط آماده است؛ برای فعال شدن ورود واقعی باید سرویس احراز هویت و ایمیل متصل شود.",needGoogle:"در حال حاضر امکان اتصال به سرویس ورود وجود ندارد. کمی بعد دوباره تلاش کن.",invalidEmail:"لطفاً یک ایمیل معتبر وارد کن.",invalidSignup:"نام کاربری باید حداقل ۳ کاراکتر و رمز عبور حداقل ۸ کاراکتر باشد.",otpSentDemo:"این فرم هنوز به سرور متصل نیست؛ هیچ کدی ارسال نشده است.",otpVerifyDemo:"تأیید کد تا زمان اتصال سرور فعال نیست.",tabLoginTitle:"ورود به FUSE"
     },
     en: {
       navAbout:"Discover",navFeatures:"Features",navCommunity:"Community",getStarted:"Get started",
@@ -28,7 +28,7 @@
     }
   };
   const $=(s)=>document.querySelector(s), $$=(s)=>document.querySelectorAll(s);
-  const logoPath="assets/fuse-logo.webp.b64";
+  const logoPath="/static/site/assets/fuse-logo.webp.b64";
   fetch(logoPath).then(r=>{if(!r.ok)throw Error("logo");return r.text()}).then(data=>$$("[data-fuse-logo]").forEach(img=>img.src="data:image/webp;base64,"+data.trim())).catch(()=>$$("[data-fuse-logo]").forEach(img=>img.alt="FUSE"));
   const supportedFaCountries=new Set(["IR","AF","TJ"]);
   const saved=localStorage.getItem("fuse-language");
@@ -60,7 +60,15 @@
   function setAuthMode(mode){authMode=mode;otpStep=false;$("#otpFields").hidden=true;$("#signupFields").hidden=mode==="login";$("#otp").value="";$$("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===mode));$("#authTitle").textContent=translations[currentLang][mode==="login"?"tabLoginTitle":"authTitle"];$("#emailSubmit span").textContent=translations[currentLang][mode==="login"?"loginOtp":"sendOtp"];$("#authFeedback").textContent=""}
   $$("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>setAuthMode(b.dataset.authTab)));
   $("#togglePassword").addEventListener("click",()=>{const input=$("#password");input.type=input.type==="password"?"text":"password"});
-  $("#googleAuth").addEventListener("click",()=>{$("#authFeedback").textContent=translations[currentLang].needGoogle});
+  $("#googleAuth").addEventListener("click",()=>{ $("#googleAuth").disabled=true; $("#authFeedback").textContent=currentLang==="fa"?"در حال انتقال به ورود امن گوگل…":"Redirecting to secure Google sign-in…"; window.location.assign("/auth/google/"); });
+  const authResult=new URLSearchParams(window.location.search).get("auth");
+  if(authResult){
+    const messages={fa:{success:"ورود با گوگل با موفقیت انجام شد.",google_error:"ورود گوگل کامل نشد. دوباره تلاش کن.",account_link_required:"برای این ایمیل حسابی وجود دارد؛ اتصال حساب باید جداگانه انجام شود."},en:{success:"You are signed in with Google.",google_error:"Google sign-in could not be completed. Please try again.",account_link_required:"An account already exists for this email. Account linking needs a separate step."}};
+    openAuth("login");
+    $("#authFeedback").textContent=(messages[currentLang]||messages.en)[authResult]||messages[currentLang].google_error;
+    window.history.replaceState({},document.title,window.location.pathname+window.location.hash);
+  }
+  fetch("/api/auth/me/",{credentials:"same-origin",headers:{"Accept":"application/json"}}).then(r=>r.ok?r.json():null).then(data=>{if(data&&data.authenticated){document.documentElement.dataset.authenticated="true";}}).catch(()=>{});
   $("#emailForm").addEventListener("submit",e=>{e.preventDefault();const dict=translations[currentLang],email=$("#email").value.trim(),valid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);if(!valid){$("#authFeedback").textContent=dict.invalidEmail;return}if(authMode==="signup"&&($("#username").value.trim().length<3||$("#password").value.length<8)){ $("#authFeedback").textContent=dict.invalidSignup;return }if(!otpStep){$("#authFeedback").textContent=dict.otpSentDemo;return}$("#authFeedback").textContent=dict.otpVerifyDemo});
   detectLanguage();
 })();
