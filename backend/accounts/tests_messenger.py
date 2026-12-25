@@ -57,6 +57,19 @@ class MessengerApiTests(TestCase):
         self.assertEqual(self.client.delete(f"/api/conversations/{conversation_id}/messages/{message_id}/").status_code, 200)
         self.assertFalse(Message.objects.filter(pk=message_id).exists())
 
+    def test_channel_message_can_be_edited_and_deleted_by_author(self):
+        created = self.post_json("/api/servers/create/", {"name":"TEST SERVER"})
+        server = Server.objects.get(pk=created.json()["id"])
+        channel = Channel.objects.get(server=server, name="general")
+        sent = self.post_json(f"/api/channels/{channel.pk}/send/", {"content":"First"})
+        message_id = sent.json()["message"]["id"]
+        edited = self.client.patch(f"/api/channels/{channel.pk}/messages/{message_id}/", data=json.dumps({"content":"Updated"}), content_type="application/json")
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(channel.messages.get(pk=message_id).content, "Updated")
+        deleted = self.client.delete(f"/api/channels/{channel.pk}/messages/{message_id}/")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertFalse(channel.messages.filter(pk=message_id).exists())
+
     def test_profile_avatar_and_fuse_theme_are_persisted(self):
         avatar = "data:image/png;base64," + ("A" * 64)
         updated = self.client.patch("/api/profile/", data=json.dumps({"theme":"fuse","avatar_data":avatar}), content_type="application/json")
