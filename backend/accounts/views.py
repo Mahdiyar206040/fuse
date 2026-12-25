@@ -10,6 +10,7 @@ from django.http import JsonResponse, HttpResponseRedirect
 from django.views.decorators.http import require_GET, require_POST
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
+from google.auth.exceptions import GoogleAuthError
 
 from .models import GoogleIdentity
 
@@ -137,7 +138,7 @@ def google_callback(request):
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return _frontend_redirect("success")
 
-    except (requests.RequestException, ValueError, KeyError, TypeError):
+    except (requests.RequestException, GoogleAuthError, ValueError, KeyError, TypeError):
         request.session.flush()
         return _frontend_redirect("google_error")
 
