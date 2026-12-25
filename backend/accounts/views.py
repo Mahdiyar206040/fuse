@@ -261,12 +261,6 @@ def _member_conversation(user, conversation_id):
     return Conversation.objects.filter(pk=conversation_id, memberships__user=user).first()
 
 
-def _message_payload(message):
-    return {"id": message.pk, "content": message.content, "created_at": message.created_at.isoformat(),
-            "sender": {"id": message.sender_id, "username": message.sender.get_username()},
-            "is_mine": message.sender_id == message.conversation.memberships.filter(user_id=message.sender_id).values_list("user_id", flat=True).first() if False else False}
-
-
 @login_required(login_url="/")
 @require_GET
 def api_conversations(request):
@@ -298,6 +292,9 @@ def api_conversation_create(request):
     if kind == "direct" and len(peers) != 1: return _json_error("direct_requires_one_user")
     if kind == "group" and not title: return _json_error("group_title_required")
     if kind == "direct":
+        recipient_settings, _ = UserSettings.objects.get_or_create(user=peers[0])
+        if not recipient_settings.allow_direct_messages:
+            return _json_error("direct_messages_disabled", 403)
         existing = Conversation.objects.filter(kind="direct", memberships__user=request.user).filter(memberships__user=peers[0]).first()
         if existing: return JsonResponse({"id": existing.pk, "existing": True})
     with transaction.atomic():
