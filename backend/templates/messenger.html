@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="{{ initial_profile.theme|default:'fuse' }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090a12"><title>FUSE — فضای ارتباطی تو</title>
@@ -16,7 +16,7 @@
   <div class="server-rail" id="serverRail" aria-label="سرورهای من"></div>
   <button class="rail-btn private-chat-rail" data-view="messages" title="گفتگوهای خصوصی" aria-label="گفتگوهای خصوصی"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11h8M8 14h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   <div class="rail-spacer"></div>
-  <button class="avatar" data-view="settings" aria-label="پروفایل"><img id="railAvatarImage" alt="" hidden><span id="railAvatarFallback">{{ request.user.username|slice:":1"|upper }}</span></button>
+  <button class="avatar" data-view="settings" aria-label="پروفایل"><img id="railAvatarImage" alt="" src="{{ initial_profile.avatar_data }}" {% if not initial_profile.avatar_data %}hidden{% endif %}><span id="railAvatarFallback" {% if initial_profile.avatar_data %}hidden{% endif %}>{{ request.user.username|slice:":1"|upper }}</span></button>
  </aside>
  <aside class="server-sidebar" id="serverSidebar" hidden><header class="server-sidebar-head"><div><small>SERVER CHANNELS</small><b id="serverSidebarTitle">سرور</b></div><button id="serverSidebarCreateChannel" type="button" aria-label="ساخت کانال">＋</button></header><nav class="channel-list" id="channelList" aria-label="کانال‌های سرور"></nav></aside>
  <main>
