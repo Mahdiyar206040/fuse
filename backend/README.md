@@ -7,7 +7,7 @@ Django backend scaffold with Google OAuth 2.0 Authorization Code flow + PKCE.
 - `GET /health/` — health check
 - `GET /auth/google/` — starts Google sign-in and redirects to Google
 - `GET /auth/google/callback/` — validates state, exchanges the code, verifies the ID token and signs the user in
-- `GET /api/auth/me/` — returns the current session user
+- `POST /api/auth/email-step/` — detects an existing account or sends a verification code for a new email\n- `POST /api/auth/verify-email/` — verifies the registration code\n- `POST /api/auth/register/` — creates an account after email verification\n- `POST /api/auth/login/` — signs in with email and password\n- `POST /api/auth/password-reset/` — requests a password reset email\n- `POST /api/auth/google/profile/` — completes a new Google profile with a unique username and local password\n- `POST /api/auth/google/activation-email/` — sends a Google-account activation link only when requested\n- `GET /api/auth/me/` — returns the current session user
 - `POST /api/auth/logout/` — ends the current session
 
 ## Local setup
@@ -22,7 +22,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Set the variables in `.env` in your process environment (Django does not load dotenv files automatically). For local development, use a real HTTPS tunnel or configure your local OAuth client with the exact local callback URL.
+Set the variables in `.env` in your process environment (Django does not load dotenv files automatically). Configure SMTP using `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL`; without valid SMTP credentials, email registration and activation requests return an email-delivery error. For local development, use a real HTTPS tunnel or configure your local OAuth client with the exact local callback URL.
 
 ## Google Cloud Console
 
@@ -42,4 +42,4 @@ Build command: `pip install -r backend/requirements.txt && python backend/manage
 
 Start command (from repository root): `cd backend && gunicorn fuse_backend.wsgi:application`
 
-For production, attach persistent storage for SQLite at `DATABASE_PATH` or switch to PostgreSQL before multiple instances/production scale. Configure all environment variables from `.env.example`. Use HTTPS. The frontend must call the backend with credentials included to read the session.
+For production, attach persistent storage for SQLite at `DATABASE_PATH` or switch to PostgreSQL before multiple instances/production scale. Configure all environment variables from `.env.example`, including SMTP credentials. Use HTTPS. The frontend must call the backend with credentials included to read the session.
