@@ -42,6 +42,7 @@ def home(request):
 
 
 @login_required(login_url="/")
+@ensure_csrf_cookie
 def messenger_home(request):
     from django.shortcuts import render
     if GoogleIdentity.objects.filter(user=request.user, profile_complete=False).exists():
@@ -420,7 +421,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from .models import (Conversation, ConversationMember, Message, Server, ServerMember,
-                     Channel, ChannelMessage, UserSettings)
+                     Channel, ChannelMessage, UserSettings, Role)
 
 
 def _body(request):
@@ -543,26 +544,56 @@ def api_message_action(request, conversation_id, message_id):
     return JsonResponse({"ok": True, "message": {"id": message.pk, "content": message.content, "edited_at": message.edited_at.isoformat()}})
 
 
+TOPIC_KINDS = ("text", "news", "stage")
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _server_admin(user, server):
+    member = ServerMember.objects.filter(server=server, user=user).first()
+    if not member:
+        return False, member
+    role_admin = bool(member.role_ref and member.role_ref.is_admin)
+    return member.role in ("owner", "admin") or role_admin, member
+
+
+def _role_payload(role):
+    return {"id": role.pk, "name": role.name, "color": role.color,
+            "is_admin": role.is_admin, "position": role.position}
+
+
 @login_required(login_url="/")
 @require_GET
 def api_servers(request):
-    qs = Server.objects.filter(memberships__user=request.user).prefetch_related("channels")
+    qs = Server.objects.filter(memberships__user=request.user).prefetch_related("channels", "roles")
     now = timezone.now()
     servers = []
     for server in qs:
-        memberships = list(server.memberships.select_related("user"))
+        memberships = list(server.memberships.select_related("user", "role_ref"))
         members = []
+        online_count = 0
         for membership in memberships:
             profile = UserSettings.objects.filter(user=membership.user).first()
             online = bool(profile and profile.show_online_status and membership.last_seen_at and membership.last_seen_at >= now - timedelta(seconds=90))
             if online:
-                members.append({"id": membership.user_id, "username": membership.user.get_username(),
-                    "display_name": (profile.display_name or membership.user.get_username()),
-                    "avatar_data": profile.avatar_data, "role": membership.role, "online": True})
+                online_count += 1
+            role_admin = bool(membership.role_ref and membership.role_ref.is_admin)
+            members.append({"id": membership.user_id, "membership_id": membership.pk,
+                "username": membership.user.get_username(),
+                "display_name": (profile.display_name if profile and profile.display_name else membership.user.get_username()),
+                "avatar_data": profile.avatar_data if profile else "",
+                "role": membership.role,
+                "membership_role": membership.role,
+                "role_id": membership.role_ref_id,
+                "role_name": (membership.role_ref.name if membership.role_ref else ""),
+                "role_color": (membership.role_ref.color if membership.role_ref else ""),
+                "is_admin": membership.role in ("owner", "admin") or role_admin,
+                "online": online})
+        members.sort(key=lambda m: (not m["online"], 0 if m["role"] == "owner" else (1 if m["is_admin"] else 2), m["display_name"].lower()))
         servers.append({"id": server.pk, "name": server.name, "description": server.description,
-            "member_count": len(memberships), "online_count": len(members), "is_owner": server.owner_id == request.user.id,
+            "member_count": len(memberships), "online_count": online_count, "is_owner": server.owner_id == request.user.id,
             "invite_code": server.invite_code, "image_data": server.image_data, "members": members,
-            "channels": [{"id": channel.pk, "name": channel.name, "topic": channel.topic} for channel in server.channels.all()]})
+            "roles": [_role_payload(role) for role in server.roles.all()],
+            "channels": [{"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind} for channel in server.channels.all()]})
     return JsonResponse({"servers": servers})
 
 
@@ -587,8 +618,13 @@ def api_server_update(request, server_id):
         server.name = name
     if "description" in data:
         server.description = str(data["description"]).strip()[:240]
-    server.save(update_fields=["name", "description"])
-    return JsonResponse({"ok": True, "name": server.name, "description": server.description})
+    if "image_data" in data:
+        image_data = str(data["image_data"] or "")
+        if image_data and not _image_data_valid(image_data, 600000):
+            return _json_error("invalid_server_image")
+        server.image_data = image_data
+    server.save()
+    return JsonResponse({"ok": True, "name": server.name, "description": server.description, "image_data": server.image_data})
 
 
 @login_required(login_url="/")
@@ -625,17 +661,25 @@ def api_server_join(request):
 def api_channel_create(request, server_id):
     server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
     if not server: return _json_error("server_not_found", 404)
-    if not ServerMember.objects.filter(server=server, user=request.user, role__in=["owner","admin"]).exists():
+    is_admin, _membership = _server_admin(request.user, server)
+    if not is_admin:
         return _json_error("permission_denied", 403)
     data = _body(request)
-    name = re.sub(r"[^a-z0-9-]", "-", str((data or {}).get("name", "")).lower()).strip("-")[:60]
+    name = re.sub(r"[^a-z0-9\-]", "-", str((data or {}).get("name", "")).lower()).strip("-")[:60]
     if not name: return _json_error("invalid_channel_name")
-    topic = str((data or {}).get("topic", "General")).strip()[:180]
-    channel, created = Channel.objects.get_or_create(server=server, name=name, defaults={"topic": topic})
-    if not created and topic:
-        channel.topic = topic
-        channel.save(update_fields=["topic"])
-    return JsonResponse({"id": channel.pk, "name": channel.name, "topic": channel.topic}, status=201 if created else 200)
+    topic = str((data or {}).get("topic", "")).strip()[:180]
+    kind = str((data or {}).get("kind", "text")).lower()
+    if kind not in TOPIC_KINDS: return _json_error("invalid_topic_kind")
+    channel, created = Channel.objects.get_or_create(server=server, name=name, defaults={"topic": topic, "kind": kind})
+    if not created and (topic or kind):
+        changed = []
+        if topic and channel.topic != topic:
+            channel.topic = topic; changed.append("topic")
+        if kind and channel.kind != kind:
+            channel.kind = kind; changed.append("kind")
+        if changed:
+            channel.save(update_fields=changed)
+    return JsonResponse({"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind}, status=201 if created else 200)
 
 
 def _member_channel(user, channel_id):
@@ -658,6 +702,9 @@ def api_channel_messages(request, channel_id):
 def api_channel_send(request, channel_id):
     channel = _member_channel(request.user, channel_id)
     if not channel: return _json_error("channel_not_found", 404)
+    if channel.kind in ("news", "stage"):
+        is_admin, _membership = _server_admin(request.user, channel.server)
+        if not is_admin: return _json_error("topic_post_restricted", 403)
     data = _body(request)
     content = str((data or {}).get("content", "")).strip()
     if not content: return _json_error("empty_message")
@@ -688,6 +735,99 @@ def api_channel_message_action(request, channel_id, message_id):
 
 
 @login_required(login_url="/")
+@require_http_methods(["GET", "POST"])
+def api_server_roles(request, server_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    if request.method == "GET":
+        return JsonResponse({"roles": [_role_payload(role) for role in server.roles.all()]})
+    if not server.owner_id == request.user.id:
+        return _json_error("permission_denied", 403)
+    data = _body(request)
+    if data is None: return _json_error("invalid_request")
+    name = str(data.get("name", "")).strip()
+    if not 2 <= len(name) <= 40: return _json_error("invalid_role_name")
+    color = str(data.get("color", "#7c5cff")).strip()
+    if not HEX_COLOR.fullmatch(color): return _json_error("invalid_role_color")
+    is_admin = bool(data.get("is_admin", False))
+    if Role.objects.filter(server=server, name__iexact=name).exists(): return _json_error("role_name_taken", 409)
+    position = int(data.get("position", 0) or 0)
+    role = Role.objects.create(server=server, name=name, color=color, is_admin=is_admin, position=position)
+    return JsonResponse({"role": _role_payload(role)}, status=201)
+
+
+@login_required(login_url="/")
+@require_http_methods(["PATCH", "DELETE"])
+def api_server_role_action(request, server_id, role_id):
+    server = Server.objects.filter(pk=server_id, owner=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    role = Role.objects.filter(pk=role_id, server=server).first()
+    if not role: return _json_error("role_not_found", 404)
+    if request.method == "DELETE":
+        role.delete()
+        return JsonResponse({"ok": True})
+    data = _body(request) or {}
+    if "name" in data:
+        name = str(data["name"]).strip()
+        if not 2 <= len(name) <= 40: return _json_error("invalid_role_name")
+        if Role.objects.filter(server=server, name__iexact=name).exclude(pk=role.pk).exists(): return _json_error("role_name_taken", 409)
+        role.name = name
+    if "color" in data:
+        color = str(data["color"]).strip()
+        if not HEX_COLOR.fullmatch(color): return _json_error("invalid_role_color")
+        role.color = color
+    if "is_admin" in data:
+        if not isinstance(data["is_admin"], bool): return _json_error("invalid_setting")
+        role.is_admin = data["is_admin"]
+    if "position" in data:
+        role.position = max(0, int(data["position"] or 0))
+    role.save()
+    return JsonResponse({"ok": True, "role": _role_payload(role)})
+
+
+@login_required(login_url="/")
+@require_http_methods(["PATCH"])
+def api_server_member_role(request, server_id, member_id):
+    server = Server.objects.filter(pk=server_id, owner=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    membership = ServerMember.objects.filter(pk=member_id, server=server).first()
+    if not membership: return _json_error("member_not_found", 404)
+    if membership.user_id == server.owner_id: return _json_error("owner_role_locked", 403)
+    data = _body(request) or {}
+    role_id = data.get("role_id")
+    if role_id in (None, "", 0):
+        membership.role_ref = None
+        membership.save(update_fields=["role_ref"])
+        return JsonResponse({"ok": True, "role_id": None})
+    role = Role.objects.filter(pk=role_id, server=server).first()
+    if not role: return _json_error("role_not_found", 404)
+    membership.role_ref = role
+    membership.save(update_fields=["role_ref"])
+    return JsonResponse({"ok": True, "role_id": role.pk, "role": _role_payload(role)})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_account_password(request):
+    data = _body(request)
+    if data is None: return _json_error("invalid_request")
+    user = request.user
+    current_password = str(data.get("current_password", ""))
+    new_password = str(data.get("new_password", ""))
+    if user.has_usable_password() and not user.check_password(current_password):
+        return _json_error("wrong_current_password", 403)
+    if len(new_password) < 8: return _json_error("weak_password")
+    try:
+        validate_password(new_password, user)
+    except ValidationError:
+        return _json_error("weak_password")
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
+    update_session_auth_hash(request, user)
+    return JsonResponse({"ok": True})
+
+
+@login_required(login_url="/")
 @require_GET
 def api_user_profile(request, user_id):
     User = get_user_model()
@@ -703,7 +843,7 @@ def api_user_profile(request, user_id):
 def api_profile(request):
     profile, _ = UserSettings.objects.get_or_create(user=request.user)
     if request.method == "GET":
-        return JsonResponse({"profile": {"username": request.user.get_username(), "email": request.user.email,
+        return JsonResponse({"profile": {"id": request.user.pk, "username": request.user.get_username(), "email": request.user.email,
             "display_name": profile.display_name, "bio": profile.bio, "status_text": profile.status_text,
             "theme": profile.theme, "avatar_data": profile.avatar_data, "banner_data": profile.banner_data, "allow_direct_messages": profile.allow_direct_messages,
             "show_online_status": profile.show_online_status,

@@ -61,6 +61,7 @@ class ServerMember(models.Model):
     server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_memberships")
     role = models.CharField(max_length=12, default="member")
+    role_ref = models.ForeignKey("Role", null=True, blank=True, on_delete=models.SET_NULL, related_name="members")
     joined_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
@@ -68,10 +69,31 @@ class ServerMember(models.Model):
         constraints = [models.UniqueConstraint(fields=["server", "user"], name="uniq_server_member")]
 
 
+class Role(models.Model):
+    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="roles")
+    name = models.CharField(max_length=40)
+    color = models.CharField(max_length=7, default="#7c5cff")
+    is_admin = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-position", "id"]
+        constraints = [models.UniqueConstraint(fields=["server", "name"], name="uniq_server_role")]
+
+    def __str__(self):
+        return f"{self.server.name} · {self.name}"
+
+
 class Channel(models.Model):
+    TEXT = "text"
+    NEWS = "news"
+    STAGE = "stage"
+    KIND_CHOICES = [(TEXT, "Text"), (NEWS, "News"), (STAGE, "Stage")]
     server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="channels")
     name = models.SlugField(max_length=60)
     topic = models.CharField(max_length=180, blank=True)
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES, default=TEXT)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
