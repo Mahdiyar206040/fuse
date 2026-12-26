@@ -5,19 +5,25 @@ from urllib.parse import urlencode
 
 import requests
 from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordResetForm
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse, HttpResponseRedirect
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 from django.core.validators import validate_email
+from django.core.mail import send_mail
+from django.core import signing
+from django.urls import reverse
+from django.utils import timezone
+from datetime import timedelta
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from google.auth.exceptions import GoogleAuthError
 
-from .models import GoogleIdentity
+from .models import GoogleIdentity, EmailVerificationChallenge
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -38,7 +44,10 @@ def home(request):
 @login_required(login_url="/")
 def messenger_home(request):
     from django.shortcuts import render
-    return render(request, "messenger.html")
+    if GoogleIdentity.objects.filter(user=request.user, profile_complete=False).exists():
+        return HttpResponseRedirect("/?auth=google_profile")
+    profile, _ = UserSettings.objects.get_or_create(user=request.user)
+    return render(request, "messenger.html", {"initial_profile": profile})
 
 
 def _json_error(message, status=400):
@@ -51,8 +60,81 @@ def health(request):
 
 
 @require_POST
+def auth_email_step(request):
+    data = _body(request) if "_body" in globals() else None
+    if data is None:
+        try:
+            data = json.loads(request.body or "{}")
+        except (TypeError, ValueError):
+            return _json_error("invalid_request")
+    email = str(data.get("email", "")).strip().lower()
+    try:
+        validate_email(email)
+    except ValidationError:
+        return _json_error("invalid_email")
+    User = get_user_model()
+    if User.objects.filter(email__iexact=email).exists():
+        request.session.pop("fuse_signup_email", None)
+        request.session.pop("fuse_signup_verified", None)
+        return JsonResponse({"ok": True, "step": "password"})
+    now = timezone.now()
+    previous = EmailVerificationChallenge.objects.filter(email=email, verified_at__isnull=True).first()
+    if previous and previous.created_at > now - timedelta(seconds=60):
+        request.session["fuse_signup_email"] = email
+        request.session["fuse_signup_verified"] = False
+        return _json_error("email_rate_limited", 429)
+    code = f"{secrets.randbelow(1000000):06d}"
+    challenge = EmailVerificationChallenge.objects.create(
+        email=email,
+        code_hash=hashlib.sha256((settings.SECRET_KEY + code).encode()).hexdigest(),
+        expires_at=now + timedelta(minutes=10),
+    )
+    try:
+        sent = send_mail(
+            "کد تأیید ایمیل FUSE",
+            f"کد تأیید شما: {code}\nاین کد تا ۱۰ دقیقه معتبر است.",
+            settings.DEFAULT_FROM_EMAIL,
+            [email],
+            fail_silently=False,
+        )
+        if sent != 1:
+            raise RuntimeError("Email was not accepted by the configured backend")
+    except Exception:
+        challenge.delete()
+        return _json_error("email_delivery_unavailable", 503)
+    request.session["fuse_signup_email"] = email
+    request.session["fuse_signup_verified"] = False
+    return JsonResponse({"ok": True, "step": "verify_email"})
+
+
+@require_POST
+def auth_verify_email(request):
+    try:
+        data = json.loads(request.body or "{}")
+    except (TypeError, ValueError):
+        return _json_error("invalid_request")
+    email = str(data.get("email", "")).strip().lower()
+    code = str(data.get("code", "")).strip()
+    if email != request.session.get("fuse_signup_email") or not re.fullmatch(r"\d{6}", code):
+        return _json_error("invalid_verification_code", 400)
+    challenge = EmailVerificationChallenge.objects.filter(email=email, verified_at__isnull=True).first()
+    if not challenge or challenge.expires_at <= timezone.now():
+        return _json_error("verification_expired", 400)
+    if challenge.attempts >= 5:
+        return _json_error("verification_locked", 429)
+    challenge.attempts += 1
+    expected = hashlib.sha256((settings.SECRET_KEY + code).encode()).hexdigest()
+    if not secrets.compare_digest(challenge.code_hash, expected):
+        challenge.save(update_fields=["attempts"])
+        return _json_error("invalid_verification_code", 400)
+    challenge.verified_at = timezone.now()
+    challenge.save(update_fields=["attempts", "verified_at"])
+    request.session["fuse_signup_verified"] = True
+    return JsonResponse({"ok": True, "verified": True})
+
+
+@require_POST
 def register(request):
-    import json
     try:
         data = json.loads(request.body or "{}")
     except (TypeError, ValueError):
@@ -60,33 +142,53 @@ def register(request):
     email = str(data.get("email", "")).strip().lower()
     username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
+    verified_challenge = EmailVerificationChallenge.objects.filter(email=email, verified_at__isnull=False).first()
+    if (
+        email != request.session.get("fuse_signup_email")
+        or not request.session.get("fuse_signup_verified")
+        or not verified_challenge
+        or verified_challenge.verified_at < timezone.now() - timedelta(minutes=30)
+    ):
+        return _json_error("email_not_verified", 403)
     try:
         validate_email(email)
     except ValidationError:
         return _json_error("invalid_email")
-    if not 3 <= len(username) <= 24 or not username.replace("_", "").replace("-", "").isalnum():
+    if not re.fullmatch(r"[A-Za-z0-9_]{4,24}", username):
         return _json_error("invalid_username")
-    if len(password) < 8:
-        return _json_error("weak_password")
     User = get_user_model()
     if User.objects.filter(username__iexact=username).exists():
         return _json_error("username_taken", 409)
     if User.objects.filter(email__iexact=email).exists():
         return _json_error("email_taken", 409)
+    if len(password) > 128 or len(password) < 10 or not (
+        re.search(r"[a-z]", password) and re.search(r"[A-Z]", password)
+        and re.search(r"\d", password) and re.search(r"[^A-Za-z0-9]", password)
+    ):
+        return _json_error("weak_password")
+    try:
+        validate_password(password)
+    except ValidationError:
+        return _json_error("weak_password")
     user = User.objects.create_user(username=username, email=email, password=password)
-    # Email is intentionally unverified for password-based registration.
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-    return JsonResponse({"ok": True, "authenticated": True, "user": _user_payload(user)} , status=201)
+    EmailVerificationChallenge.objects.filter(email=email).delete()
+    request.session.pop("fuse_signup_email", None)
+    request.session.pop("fuse_signup_verified", None)
+    return JsonResponse({"ok": True, "authenticated": True, "user": _user_payload(user)}, status=201)
 
 
 def _user_payload(user):
-    google_verified = GoogleIdentity.objects.filter(user=user).exists()
+    identity = GoogleIdentity.objects.filter(user=user).first()
+    google_verified = identity is not None
     return {
         "id": user.pk,
         "username": user.get_username(),
         "email": user.email,
-        "email_verified": bool(google_verified),
+        "email_verified": identity.email_activated if identity else True,
         "auth_provider": "google" if google_verified else "password",
+        "profile_complete": identity.profile_complete if identity else True,
+        "email_activated": identity.email_activated if identity else True,
     }
 
 
@@ -97,7 +199,7 @@ def password_login(request):
         data = json.loads(request.body or "{}")
     except (TypeError, ValueError):
         return _json_error("invalid_request")
-    identifier = str(data.get("identifier", "")).strip()
+    identifier = str(data.get("email", data.get("identifier", ""))).strip()
     password = str(data.get("password", ""))
     if not identifier or not password:
         return _json_error("missing_credentials")
@@ -108,6 +210,80 @@ def password_login(request):
         return _json_error("invalid_credentials", 401)
     login(request, user)
     return JsonResponse({"ok": True, "authenticated": True, "user": _user_payload(user)})
+
+
+@login_required(login_url="/")
+@require_POST
+def google_complete_profile(request):
+    try:
+        data = json.loads(request.body or "{}")
+    except (TypeError, ValueError):
+        return _json_error("invalid_request")
+    identity = GoogleIdentity.objects.filter(user=request.user).first()
+    if not identity:
+        return _json_error("google_account_required", 403)
+    username = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
+    if not re.fullmatch(r"[A-Za-z0-9_]{4,24}", username):
+        return _json_error("invalid_username")
+    if len(password) > 128 or len(password) < 10 or not (
+        re.search(r"[a-z]", password) and re.search(r"[A-Z]", password)
+        and re.search(r"\d", password) and re.search(r"[^A-Za-z0-9]", password)
+    ):
+        return _json_error("weak_password")
+    try:
+        validate_password(password, user=request.user)
+    except ValidationError:
+        return _json_error("weak_password")
+    User = get_user_model()
+    if User.objects.exclude(pk=request.user.pk).filter(username__iexact=username).exists():
+        return _json_error("username_taken", 409)
+    request.user.username = username
+    request.user.set_password(password)
+    request.user.save(update_fields=["username", "password"])
+    update_session_auth_hash(request, request.user)
+    identity.profile_complete = True
+    identity.save(update_fields=["profile_complete"])
+    return JsonResponse({"ok": True, "authenticated": True, "user": _user_payload(request.user)})
+
+
+@login_required(login_url="/")
+@require_POST
+def request_google_activation(request):
+    identity = GoogleIdentity.objects.filter(user=request.user).first()
+    if not identity:
+        return _json_error("google_account_required", 403)
+    if identity.email_activated:
+        return JsonResponse({"ok": True, "already_activated": True})
+    token = signing.dumps(request.user.pk, salt="fuse-google-email-activation")
+    activation_url = request.build_absolute_uri(reverse("google_activate", kwargs={"token": token}))
+    try:
+        sent = send_mail(
+            "فعال‌سازی حساب FUSE",
+            f"برای فعال‌سازی ایمیل حساب FUSE خود، این پیوند را باز کن:\n{activation_url}\nاین پیوند تا ۲۴ ساعت معتبر است.",
+            settings.DEFAULT_FROM_EMAIL,
+            [identity.email],
+            fail_silently=False,
+        )
+        if sent != 1:
+            raise RuntimeError("Email was not accepted")
+    except Exception:
+        return _json_error("email_delivery_unavailable", 503)
+    return JsonResponse({"ok": True, "sent": True})
+
+
+@require_GET
+def activate_google_email(request, token):
+    try:
+        user_id = signing.loads(token, salt="fuse-google-email-activation", max_age=86400)
+    except signing.BadSignature:
+        return HttpResponseRedirect("/?auth=activation_error")
+    identity = GoogleIdentity.objects.filter(user_id=user_id).first()
+    if not identity:
+        return HttpResponseRedirect("/?auth=activation_error")
+    identity.email_activated = True
+    identity.save(update_fields=["email_activated"])
+    return HttpResponseRedirect("/?auth=google_activated")
 
 
 @require_POST
@@ -210,16 +386,14 @@ def google_callback(request):
             existing_user = User.objects.filter(email__iexact=email).first()
             if existing_user:
                 return _frontend_redirect("account_link_required")
-            base_username = email.split("@", 1)[0][:120] or "fuse_user"
-            username = base_username
-            while User.objects.filter(username__iexact=username).exists():
-                username = f"{base_username[:105]}_{secrets.token_hex(4)}"
+            username = f"fuse_{secrets.token_hex(5)}"
             user = User.objects.create_user(username=username, email=email, password=None)
             user.set_unusable_password()
             user.save(update_fields=["password"])
-            GoogleIdentity.objects.create(user=user, google_sub=google_sub, email=email)
+            GoogleIdentity.objects.create(user=user, google_sub=google_sub, email=email, profile_complete=False, email_activated=False)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return HttpResponseRedirect("/app/")
+        identity = GoogleIdentity.objects.filter(user=user).first()
+        return HttpResponseRedirect("/app/" if not identity or identity.profile_complete else "/?auth=google_profile")
     except (requests.RequestException, GoogleAuthError, ValueError, KeyError, TypeError):
         request.session.flush()
         return _frontend_redirect("google_error")
@@ -493,12 +667,14 @@ def api_profile(request):
         return JsonResponse({"profile": {"username": request.user.get_username(), "email": request.user.email,
             "display_name": profile.display_name, "bio": profile.bio, "status_text": profile.status_text,
             "theme": profile.theme, "avatar_data": profile.avatar_data, "banner_data": profile.banner_data, "allow_direct_messages": profile.allow_direct_messages,
-            "show_online_status": profile.show_online_status}})
+            "show_online_status": profile.show_online_status,
+            "auth_provider": "google" if GoogleIdentity.objects.filter(user=request.user).exists() else "password",
+            "email_activated": (GoogleIdentity.objects.filter(user=request.user).values_list("email_activated", flat=True).first() if GoogleIdentity.objects.filter(user=request.user).exists() else True)}})
     data = _body(request)
     if data is None: return _json_error("invalid_request")
     if "username" in data:
         username = str(data["username"]).strip()
-        if not re.fullmatch(r"[\w.@+-]{3,30}", username): return _json_error("invalid_username")
+        if username != request.user.get_username() and not re.fullmatch(r"[A-Za-z0-9_]{4,24}", username): return _json_error("invalid_username")
         User = get_user_model()
         if User.objects.exclude(pk=request.user.pk).filter(username__iexact=username).exists(): return _json_error("username_taken", 409)
         request.user.username = username
