@@ -96,7 +96,7 @@ class GoogleAccountCompletionTests(TestCase):
     def test_google_user_must_choose_unique_username(self):
         response = self.client.post(
             "/api/auth/google/profile/",
-            data='{"username":"player_google"}',
+            data='{"username":"player_google","password":"Strong!Pass123"}',
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
