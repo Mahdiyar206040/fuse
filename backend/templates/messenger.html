@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#090a12"><title>FUSE — فضای ارتباطی تو</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'site/messenger.css' %}?v=20261226ui10">
-<link rel="stylesheet" href="{% static 'site/messenger-v2.css' %}?v=20261226ui10">
+<link rel="stylesheet" href="{% static 'site/messenger.css' %}?v=20261226ui24">
+<link rel="stylesheet" href="{% static 'site/messenger-v2.css' %}?v=20261226ui24">
+<link rel="stylesheet" href="{% static 'site/messenger-v3.css' %}?v=20261226ui24">
 </head>
 <body>
 <div class="app-shell">
@@ -70,7 +71,29 @@
     <div id="conversations" class="conversation-list"></div>
    </div>
    <div id="feed" class="feed" aria-live="polite"></div>
-   <div class="composer-wrap" id="composerWrap" hidden><div class="compose-tools"><span id="composeHint">Enter برای ارسال · Shift + Enter برای خط جدید</span><button id="cancelEdit" class="text-button" type="button" hidden>لغو ویرایش</button></div><form id="form"><textarea id="message" rows="1" maxlength="4000" placeholder="پیامت رو بنویس..." aria-label="متن پیام"></textarea><button type="submit" aria-label="ارسال پیام">➤</button></form></div>
+   <div id="stageRoom" class="stage-room" hidden></div>
+   <div class="composer-wrap" id="composerWrap" hidden>
+    <div class="compose-tools"><span id="composeHint">Enter برای ارسال · Shift + Enter برای خط جدید</span><button id="cancelEdit" class="text-button" type="button" hidden>لغو ویرایش</button></div>
+    <div class="reply-bar" id="replyBar" hidden><span class="reply-bar-icon">↩</span><div class="reply-bar-body"><small id="replyBarAuthor"></small><b id="replyBarSnippet"></b></div><button id="cancelReply" class="reply-bar-close" type="button" aria-label="لغو پاسخ">✕</button></div>
+    <div class="attachment-bar" id="attachmentBar" hidden><span class="attachment-bar-icon" id="attachmentBarIcon">📎</span><b id="attachmentBarName"></b><button id="cancelAttachment" class="reply-bar-close" type="button" aria-label="حذف پیوست">✕</button></div>
+    <form id="form">
+     <button type="button" class="composer-tool" id="attachButton" aria-label="ارسال فایل" title="ارسال فایل یا تصویر"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.2 8.2a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.9 1.9 0 0 1-2.6-2.6l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+     <textarea id="message" rows="1" maxlength="4000" placeholder="پیامت رو بنویس..." aria-label="متن پیام"></textarea>
+     <button type="button" class="composer-tool" id="emojiButton" aria-label="اموجی" title="اموجی"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8.5 14.2a4.4 4.4 0 0 0 7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+     <button type="button" class="composer-tool mic" id="micButton" aria-label="ضبط ویس" title="ارسال ویس"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+     <button type="submit" aria-label="ارسال پیام">➤</button>
+     <input id="attachFile" type="file" hidden>
+    </form>
+    <div id="emojiPicker" class="emoji-picker" hidden></div>
+    <div id="recordingBar" class="recording-bar" hidden>
+     <span class="rec-dot"></span>
+     <span class="rec-timer" id="recTimer">۰:۰۰</span>
+     <span class="rec-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+     <span class="rec-hint">در حال ضبط ویس…</span>
+     <button type="button" class="rec-cancel" id="recCancel">لغو</button>
+     <button type="button" class="rec-send" id="recSend">ارسال ویس</button>
+    </div>
+   </div>
   </section>
   <section id="settings" class="page hidden">
    <div class="page-heading"><div><small>YOUR IDENTITY</small><h2>تنظیمات <span>حساب تو.</span></h2><p>اطلاعات و تجربه FUSE را مطابق سلیقه‌ات تنظیم کن.</p></div></div>
@@ -86,7 +109,7 @@
       <label class="setting-row"><span><b>نمایش وضعیت آنلاین</b><small>وضعیت حضورت برای دیگران قابل مشاهده باشد</small></span><input id="showOnline" class="switch" type="checkbox"></label>
      </div>
      <div class="settings-block"><div class="settings-block-head"><i>✦</i><div><b>امنیت حساب</b><small>رمز عبورت را دوره‌ای عوض کن تا حسابت امن بماند.</small></div></div>
-      <div class="field-grid"><label class="field"><span>رمز عبور فعلی</span><input id="currentPassword" type="password" autocomplete="current-password" placeholder="••••••••"></label><label class="field"><span>رمز عبور جدید</span><input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ کاراکتر"></label><label class="field"><span>تکرار رمز جدید</span><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="دوباره رمز جدید را بنویس"></label></div>
+      <div class="field-grid"><label class="field"><span>رمز عبور فعلی</span><div class="password-box"><input id="currentPassword" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="peek-password" data-peek="currentPassword" aria-label="نمایش رمز">◉</button></div></label><label class="field"><span>رمز عبور جدید</span><div class="password-box"><input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ کاراکتر"><button type="button" class="peek-password" data-peek="newPassword" aria-label="نمایش رمز">◉</button></div><div class="strength-meter" id="strengthMeter" hidden><i></i><i></i><i></i><i></i><span id="strengthLabel"></span></div></label><label class="field"><span>تکرار رمز جدید</span><div class="password-box"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="دوباره رمز جدید را بنویس"><button type="button" class="peek-password" data-peek="confirmPassword" aria-label="نمایش رمز">◉</button></div></label></div>
       <div class="settings-block-actions"><span id="passwordState" class="save-state"></span><button class="primary-button" id="savePassword" type="button">تغییر رمز عبور</button></div>
      </div>
     </section>
@@ -105,7 +128,7 @@
   <form id="modalForm"><div id="modalFields"></div><div class="modal-actions"><button type="button" class="secondary-button" id="modalCancel">انصراف</button><button type="submit" class="primary-button" id="modalSubmit">ادامه</button></div></form>
  </section>
 </div>
-<div id="userProfileModal" class="user-profile-backdrop" hidden><section class="user-profile-card" role="dialog" aria-modal="true" aria-label="پروفایل کاربر"><button id="closeUserProfile" class="modal-close" aria-label="بستن">×</button><div id="userProfileContent"></div></section></div><div id="cropBackdrop" class="crop-backdrop" hidden><section class="crop-dialog" role="dialog" aria-modal="true" aria-label="برش تصویر"><button id="cropClose" class="modal-close" aria-label="بستن">×</button><h3>تنظیم و برش تصویر</h3><div id="cropPreviewFrame" class="crop-preview-frame"><img id="cropPreview" alt="پیش‌نمایش تصویر"></div><div class="crop-reset-row"><button id="cropReset" class="text-button" type="button">بازنشانی تنظیمات برش</button></div><label class="crop-control">بزرگ‌نمایی <input id="cropZoom" type="range" min="1" max="3" step="0.05" value="1"></label><label class="crop-control">جابجایی افقی <input id="cropX" type="range" min="-100" max="100" value="0"></label><label class="crop-control">جابجایی عمودی <input id="cropY" type="range" min="-100" max="100" value="0"></label><div class="crop-actions"><button id="cropCancel" class="secondary-button" type="button">انصراف</button><button id="cropApply" class="primary-button" type="button">استفاده از تصویر</button></div></section></div><div id="messageMenu" class="message-menu" hidden><button type="button" data-message-action="edit">ویرایش پیام</button><button type="button" data-message-action="delete">حذف پیام</button></div><div id="serverSettingsBackdrop" class="ss-backdrop" hidden><section class="ss-dialog" role="dialog" aria-modal="true" aria-label="تنظیمات سرور">
+<div id="userProfileModal" class="user-profile-backdrop" hidden><section class="user-profile-card" role="dialog" aria-modal="true" aria-label="پروفایل کاربر"><button id="closeUserProfile" class="modal-close" aria-label="بستن">×</button><div id="userProfileContent"></div></section></div><div id="cropBackdrop" class="crop-backdrop" hidden><section class="crop-dialog" role="dialog" aria-modal="true" aria-label="برش تصویر"><button id="cropClose" class="modal-close" aria-label="بستن">×</button><h3>تنظیم و برش تصویر</h3><div id="cropPreviewFrame" class="crop-preview-frame"><img id="cropPreview" alt="پیش‌نمایش تصویر"></div><div class="crop-reset-row"><button id="cropReset" class="text-button" type="button">بازنشانی تنظیمات برش</button></div><label class="crop-control">بزرگ‌نمایی <input id="cropZoom" type="range" min="1" max="3" step="0.05" value="1"></label><label class="crop-control">جابجایی افقی <input id="cropX" type="range" min="-100" max="100" value="0"></label><label class="crop-control">جابجایی عمودی <input id="cropY" type="range" min="-100" max="100" value="0"></label><div class="crop-actions"><button id="cropCancel" class="secondary-button" type="button">انصراف</button><button id="cropApply" class="primary-button" type="button">استفاده از تصویر</button></div></section></div><div id="messageMenu" class="message-menu" hidden><button type="button" data-message-action="reply">↩ پاسخ دادن</button><button type="button" data-message-action="react">☺ افزودن ری‌اکشن</button><button type="button" data-message-action="copy">⧉ کپی متن پیام</button><button type="button" data-message-action="edit">✎ ویرایش پیام</button><button type="button" data-message-action="delete">✕ حذف پیام</button></div><div id="serverSettingsBackdrop" class="ss-backdrop" hidden><section class="ss-dialog" role="dialog" aria-modal="true" aria-label="تنظیمات سرور">
   <aside class="ss-nav"><div class="ss-brand"><span class="ss-gear">⚙</span><div><b>تنظیمات سرور</b><small id="ssServerName">—</small></div></div>
    <button type="button" class="ss-tab active" data-ss-tab="general"><i>◫</i><span><b>عمومی</b><small>نام و تصویر سرور</small></span></button>
    <button type="button" class="ss-tab" data-ss-tab="invite"><i>✉</i><span><b>دعوت اعضا</b><small>کد دعوت سرور</small></span></button>
@@ -120,5 +143,18 @@
    <section class="ss-panel" data-ss-panel="members" hidden></section>
   </div>
  </section></div><div id="toast" role="status" aria-live="polite"></div>
-<script src="{% static 'site/messenger.js' %}?v=20261226ui10" defer></script>
+<div id="topicMenu" class="context-menu" hidden>
+ <button type="button" data-topic-action="edit">✎ ویرایش تاپیک</button>
+ <button type="button" data-topic-action="section">▤ جابجایی به بخش…</button>
+ <button type="button" data-topic-action="new-section">＋ بخش جدید برای این تاپیک</button>
+ <button type="button" data-topic-action="delete" class="danger">🗑 حذف تاپیک</button>
+</div>
+<div id="groupMenu" class="context-menu" hidden>
+ <button type="button" data-group-action="rename">✎ تغییر نام بخش</button>
+ <button type="button" data-group-action="add">＋ ساخت تاپیک در این بخش</button>
+ <button type="button" data-group-action="delete" class="danger">🗑 حذف بخش (تاپیک‌ها می‌مانند)</button>
+</div>
+<div id="reactionPicker" class="reaction-picker" hidden></div>
+<div id="lightbox" class="lightbox" hidden><img id="lightboxImage" alt="پیوست تصویری"><button id="lightboxClose" class="modal-close" aria-label="بستن">×</button></div>
+<script src="{% static 'site/messenger.js' %}?v=20261226ui24" defer></script>
 </body></html>
