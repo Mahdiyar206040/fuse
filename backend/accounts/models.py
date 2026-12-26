@@ -40,6 +40,10 @@ class Message(models.Model):
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_messages")
     content = models.TextField(max_length=4000)
+    reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replies")
+    attachment_data = models.TextField(blank=True, default="")
+    attachment_kind = models.CharField(max_length=12, blank=True, default="")
+    attachment_name = models.CharField(max_length=120, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     edited_at = models.DateTimeField(null=True, blank=True)
 
@@ -85,18 +89,37 @@ class Role(models.Model):
         return f"{self.server.name} · {self.name}"
 
 
+class ChannelGroup(models.Model):
+    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="channel_groups")
+    name = models.CharField(max_length=60)
+    position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [models.UniqueConstraint(fields=["server", "name"], name="uniq_server_group")]
+
+    def __str__(self):
+        return f"{self.server.name} · {self.name}"
+
+
 class Channel(models.Model):
     TEXT = "text"
     NEWS = "news"
     STAGE = "stage"
     KIND_CHOICES = [(TEXT, "Text"), (NEWS, "News"), (STAGE, "Stage")]
     server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="channels")
-    name = models.SlugField(max_length=60)
+    name = models.CharField(max_length=80)
     topic = models.CharField(max_length=180, blank=True)
     kind = models.CharField(max_length=12, choices=KIND_CHOICES, default=TEXT)
+    group = models.ForeignKey(ChannelGroup, null=True, blank=True, on_delete=models.SET_NULL, related_name="channels")
+    position = models.PositiveIntegerField(default=0)
+    stage_speakers = models.JSONField(default=list, blank=True)
+    stage_hands = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        ordering = ["position", "id"]
         constraints = [models.UniqueConstraint(fields=["server", "name"], name="uniq_server_channel")]
 
 
@@ -104,11 +127,29 @@ class ChannelMessage(models.Model):
     channel = models.ForeignKey(Channel, on_delete=models.CASCADE, related_name="messages")
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_messages")
     content = models.TextField(max_length=4000)
+    reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replies")
+    attachment_data = models.TextField(blank=True, default="")
+    attachment_kind = models.CharField(max_length=12, blank=True, default="")
+    attachment_name = models.CharField(max_length=120, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     edited_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         ordering = ["created_at", "id"]
         indexes = [models.Index(fields=["channel", "created_at"], name="accounts_c_channel_7c9a1d_idx")]
+
+
+class Reaction(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reactions")
+    message = models.ForeignKey(Message, null=True, blank=True, on_delete=models.CASCADE, related_name="reactions")
+    channel_message = models.ForeignKey(ChannelMessage, null=True, blank=True, on_delete=models.CASCADE, related_name="reactions")
+    emoji = models.CharField(max_length=16)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["message", "user", "emoji"], name="uniq_reaction_message"),
+            models.UniqueConstraint(fields=["channel_message", "user", "emoji"], name="uniq_reaction_channel_message"),
+        ]
 
 
 class UserSettings(models.Model):

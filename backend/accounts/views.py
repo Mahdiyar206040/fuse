@@ -418,10 +418,11 @@ import json
 import re
 import secrets
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from .models import (Conversation, ConversationMember, Message, Server, ServerMember,
-                     Channel, ChannelMessage, UserSettings, Role)
+                     Channel, ChannelGroup, ChannelMessage, UserSettings, Role, Reaction)
 
 
 def _body(request):
@@ -448,6 +449,76 @@ def _public_user_payload(user):
         "status_text": profile.status_text, "avatar_data": profile.avatar_data,
         "banner_data": profile.banner_data,
     }
+
+
+ATTACH_LIMITS = {"image": 900000, "audio": 1400000, "file": 900000}
+
+
+def _attachment_valid(kind, data_url):
+    if kind not in ATTACH_LIMITS or not isinstance(data_url, str):
+        return False
+    if len(data_url) > ATTACH_LIMITS[kind]:
+        return False
+    if kind == "image":
+        return bool(re.fullmatch(r"data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}", data_url))
+    if kind == "audio":
+        return bool(re.fullmatch(r"data:audio/(?:webm|ogg|mpeg|mp4|wav|x-wav);base64,[A-Za-z0-9+/]+={0,2}", data_url))
+    return bool(re.fullmatch(r"data:(?:application|file|text)/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}", data_url))
+
+
+def _reaction_summary(obj, user_id):
+    summary = {}
+    for reaction in obj.reactions.select_related("user"):
+        entry = summary.setdefault(reaction.emoji, {"emoji": reaction.emoji, "count": 0, "mine": False})
+        entry["count"] += 1
+        if reaction.user_id == user_id:
+            entry["mine"] = True
+    return list(summary.values())
+
+
+def _message_dict(m, request):
+    reply = m.reply_to
+    reply_payload = None
+    if reply is not None:
+        author_profile = UserSettings.objects.filter(user=reply.sender).first()
+        reply_payload = {"id": reply.pk,
+                         "author": (author_profile.display_name if author_profile and author_profile.display_name else reply.sender.get_username()),
+                         "content": (reply.attachment_name if not reply.content and reply.attachment_kind else reply.content)[:140],
+                         "has_attachment": bool(reply.attachment_kind)}
+    return {"id": m.pk, "content": m.content,
+            "created_at": m.created_at.isoformat(),
+            "edited_at": m.edited_at.isoformat() if m.edited_at else None,
+            "sender": {**_public_user_payload(m.sender)},
+            "is_mine": m.sender_id == request.user.id,
+            "attachment": ({"kind": m.attachment_kind, "data": m.attachment_data, "name": m.attachment_name} if m.attachment_kind else None),
+            "reply_to": reply_payload,
+            "reactions": _reaction_summary(m, request.user.id)}
+
+
+BADGES = {
+    "founder": {"label": "بنیان‌گذار FUSE", "desc": "سازنده و تیم اصلی FUSE", "from": "#f6d365", "to": "#fda085"},
+    "verified": {"label": "حساب تأییدشده", "desc": "ایمیل این حساب با Google تأیید شده است", "from": "#4facfe", "to": "#00f2fe"},
+    "pioneer": {"label": "پیشگام", "desc": "از نخستین روزهای FUSE همراه ما بوده", "from": "#a18cd1", "to": "#fbc2eb"},
+    "architect": {"label": "معمار کامیونیتی", "desc": "حداقل یک سرور ساخته است", "from": "#43e97b", "to": "#38f9d7"},
+    "moderator": {"label": "مدیر صحنه", "desc": "مدیر دست‌کم یک سرور است", "from": "#fa709a", "to": "#fee140"},
+    "gamer": {"label": "گیمر", "desc": "بخشی از دنیای گیمینگ FUSE", "from": "#7c5cff", "to": "#38bdf8"},
+}
+
+
+def _badges_for(user):
+    earned = []
+    if user.pk == 1:
+        earned.append("founder")
+    if GoogleIdentity.objects.filter(user=user).exists():
+        earned.append("verified")
+    if getattr(user, "date_joined", None) and user.date_joined.year <= 2026:
+        earned.append("pioneer")
+    if Server.objects.filter(owner=user).exists():
+        earned.append("architect")
+    if ServerMember.objects.filter(user=user, role="admin").exists() or ServerMember.objects.filter(user=user, role_ref__is_admin=True).exists():
+        earned.append("moderator")
+    earned.append("gamer")
+    return [{"id": key, **BADGES[key]} for key in earned]
 
 
 @login_required(login_url="/")
@@ -500,13 +571,11 @@ def api_messages(request, conversation_id):
     if not c: return _json_error("conversation_not_found", 404)
     try: before = int(request.GET.get("before", "0"))
     except ValueError: return _json_error("invalid_cursor")
-    qs = c.messages.select_related("sender").order_by("-created_at", "-id")
+    qs = c.messages.select_related("sender", "reply_to__sender").order_by("-created_at", "-id")
     if before: qs = qs.filter(pk__lt=before)
     items = list(qs[:60])
     ConversationMember.objects.filter(conversation=c, user=request.user).update(last_read_at=timezone.now())
-    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
-        "sender": {**_public_user_payload(m.sender)}, "is_mine": m.sender_id == request.user.id}
-        for m in reversed(items)]})
+    return JsonResponse({"messages": [_message_dict(m, request) for m in reversed(items)]})
 
 
 @login_required(login_url="/")
@@ -516,12 +585,25 @@ def api_send_message(request, conversation_id):
     if not c: return _json_error("conversation_not_found", 404)
     data = _body(request)
     content = str((data or {}).get("content", "")).strip()
-    if not content: return _json_error("empty_message")
     if len(content) > 4000: return _json_error("message_too_long")
-    m = Message.objects.create(conversation=c, sender=request.user, content=content)
+    attachment = (data or {}).get("attachment")
+    attach_kind = attach_data = attach_name = ""
+    if isinstance(attachment, dict) and attachment.get("data"):
+        attach_kind = str(attachment.get("kind", "")).lower()
+        attach_data = str(attachment.get("data", ""))
+        attach_name = str(attachment.get("name", "")).strip()[:120]
+        if not _attachment_valid(attach_kind, attach_data): return _json_error("invalid_attachment")
+    if not content and not attach_data: return _json_error("empty_message")
+    reply_to = None
+    reply_id = (data or {}).get("reply_to")
+    if reply_id:
+        reply_to = Message.objects.filter(pk=reply_id, conversation=c).first()
+        if not reply_to: return _json_error("reply_not_found", 404)
+    m = Message.objects.create(conversation=c, sender=request.user, content=content,
+                               reply_to=reply_to, attachment_data=attach_data,
+                               attachment_kind=attach_kind, attachment_name=attach_name)
     Conversation.objects.filter(pk=c.pk).update(updated_at=timezone.now())
-    return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
-        "sender": {**_public_user_payload(request.user)}, "is_mine": True}}, status=201)
+    return JsonResponse({"message": _message_dict(m, request)}, status=201)
 
 
 @login_required(login_url="/")
@@ -593,7 +675,9 @@ def api_servers(request):
             "member_count": len(memberships), "online_count": online_count, "is_owner": server.owner_id == request.user.id,
             "invite_code": server.invite_code, "image_data": server.image_data, "members": members,
             "roles": [_role_payload(role) for role in server.roles.all()],
-            "channels": [{"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind} for channel in server.channels.all()]})
+            "groups": [{"id": group.pk, "name": group.name, "position": group.position} for group in server.channel_groups.all()],
+            "channels": [{"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind,
+                          "group_id": channel.group_id, "position": channel.position} for channel in server.channels.all()]})
     return JsonResponse({"servers": servers})
 
 
@@ -665,21 +749,116 @@ def api_channel_create(request, server_id):
     if not is_admin:
         return _json_error("permission_denied", 403)
     data = _body(request)
-    name = re.sub(r"[^a-z0-9\-]", "-", str((data or {}).get("name", "")).lower()).strip("-")[:60]
+    name = re.sub(r"\s+", " ", str((data or {}).get("name", ""))).strip()[:80]
     if not name: return _json_error("invalid_channel_name")
     topic = str((data or {}).get("topic", "")).strip()[:180]
     kind = str((data or {}).get("kind", "text")).lower()
     if kind not in TOPIC_KINDS: return _json_error("invalid_topic_kind")
-    channel, created = Channel.objects.get_or_create(server=server, name=name, defaults={"topic": topic, "kind": kind})
-    if not created and (topic or kind):
-        changed = []
-        if topic and channel.topic != topic:
-            channel.topic = topic; changed.append("topic")
-        if kind and channel.kind != kind:
-            channel.kind = kind; changed.append("kind")
-        if changed:
-            channel.save(update_fields=changed)
-    return JsonResponse({"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind}, status=201 if created else 200)
+    group = None
+    group_id = (data or {}).get("group_id")
+    if group_id:
+        group = ChannelGroup.objects.filter(pk=group_id, server=server).first()
+        if not group: return _json_error("group_not_found", 404)
+    position = int((data or {}).get("position", 0) or 0)
+    if Channel.objects.filter(server=server, name__iexact=name).exists():
+        return _json_error("channel_name_taken", 409)
+    channel = Channel.objects.create(server=server, name=name, topic=topic, kind=kind, group=group, position=position)
+    return JsonResponse({"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind, "group_id": channel.group_id}, status=201)
+
+
+@login_required(login_url="/")
+@require_http_methods(["PATCH", "DELETE"])
+def api_channel_update(request, server_id, channel_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    is_admin, _membership = _server_admin(request.user, server)
+    if not is_admin:
+        return _json_error("permission_denied", 403)
+    channel = Channel.objects.filter(pk=channel_id, server=server).first()
+    if not channel: return _json_error("channel_not_found", 404)
+    if request.method == "DELETE":
+        channel.delete()
+        return JsonResponse({"ok": True})
+    data = _body(request) or {}
+    if "name" in data:
+        name = re.sub(r"\s+", " ", str(data["name"])).strip()[:80]
+        if not name: return _json_error("invalid_channel_name")
+        if Channel.objects.filter(server=server, name__iexact=name).exclude(pk=channel.pk).exists():
+            return _json_error("channel_name_taken", 409)
+        channel.name = name
+    if "topic" in data:
+        channel.topic = str(data["topic"]).strip()[:180]
+    if "kind" in data:
+        kind = str(data["kind"]).lower()
+        if kind not in TOPIC_KINDS: return _json_error("invalid_topic_kind")
+        channel.kind = kind
+    if "group_id" in data:
+        group_id = data["group_id"]
+        if group_id in (None, "", 0):
+            channel.group = None
+        else:
+            group = ChannelGroup.objects.filter(pk=group_id, server=server).first()
+            if not group: return _json_error("group_not_found", 404)
+            channel.group = group
+    if "position" in data:
+        channel.position = max(0, int(data["position"] or 0))
+    channel.save()
+    return JsonResponse({"ok": True, "channel": {"id": channel.pk, "name": channel.name, "topic": channel.topic,
+                                                  "kind": channel.kind, "group_id": channel.group_id, "position": channel.position}})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_server_groups(request, server_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    is_admin, _membership = _server_admin(request.user, server)
+    if not is_admin:
+        return _json_error("permission_denied", 403)
+    data = _body(request)
+    name = str((data or {}).get("name", "")).strip()[:60]
+    if not name: return _json_error("invalid_group_name")
+    if ChannelGroup.objects.filter(server=server, name__iexact=name).exists():
+        return _json_error("group_name_taken", 409)
+    position = int((data or {}).get("position", 0) or 0)
+    group = ChannelGroup.objects.create(server=server, name=name, position=position)
+    return JsonResponse({"group": {"id": group.pk, "name": group.name, "position": group.position}}, status=201)
+
+
+@login_required(login_url="/")
+@require_http_methods(["PATCH", "DELETE"])
+def api_server_group_action(request, server_id, group_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    is_admin, _membership = _server_admin(request.user, server)
+    if not is_admin:
+        return _json_error("permission_denied", 403)
+    group = ChannelGroup.objects.filter(pk=group_id, server=server).first()
+    if not group: return _json_error("group_not_found", 404)
+    if request.method == "DELETE":
+        group.delete()
+        return JsonResponse({"ok": True})
+    data = _body(request) or {}
+    if "name" in data:
+        name = str(data["name"]).strip()[:60]
+        if not name: return _json_error("invalid_group_name")
+        if ChannelGroup.objects.filter(server=server, name__iexact=name).exclude(pk=group.pk).exists():
+            return _json_error("group_name_taken", 409)
+        group.name = name
+    if "position" in data:
+        group.position = max(0, int(data["position"] or 0))
+    group.save()
+    return JsonResponse({"ok": True, "group": {"id": group.pk, "name": group.name, "position": group.position}})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_invite_regenerate(request, server_id):
+    server = Server.objects.filter(pk=server_id, owner=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    server.invite_code = secrets.token_urlsafe(12)
+    server.save(update_fields=["invite_code"])
+    return JsonResponse({"ok": True, "invite_code": server.invite_code})
 
 
 def _member_channel(user, channel_id):
@@ -691,10 +870,58 @@ def _member_channel(user, channel_id):
 def api_channel_messages(request, channel_id):
     channel = _member_channel(request.user, channel_id)
     if not channel: return _json_error("channel_not_found", 404)
-    items = channel.messages.select_related("sender").order_by("-created_at", "-id")[:60]
-    return JsonResponse({"messages": [{"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(), "edited_at": m.edited_at.isoformat() if m.edited_at else None,
-        "sender": {**_public_user_payload(m.sender)}, "is_mine": m.sender_id == request.user.id}
-        for m in reversed(list(items))]})
+    items = channel.messages.select_related("sender", "reply_to__sender").order_by("-created_at", "-id")[:60]
+    now = timezone.now()
+    speaker_ids = [int(pk) for pk in (channel.stage_speakers or [])]
+    hand_ids = [int(pk) for pk in (channel.stage_hands or [])]
+    stage = None
+    if channel.kind == "stage":
+        speaker_users = {u.pk: u for u in get_user_model().objects.filter(pk__in=speaker_ids)}
+        hand_users = {u.pk: u for u in get_user_model().objects.filter(pk__in=hand_ids)}
+        stage = {"speakers": [_public_user_payload(speaker_users[pk]) for pk in speaker_ids if pk in speaker_users],
+                 "hands": [_public_user_payload(hand_users[pk]) for pk in hand_ids if pk in hand_users],
+                 "am_on_stage": request.user.id in speaker_ids,
+                 "my_hand": request.user.id in hand_ids,
+                 "can_join": bool(_server_admin(request.user, channel.server)[0])}
+    return JsonResponse({"messages": [_message_dict(m, request) for m in reversed(list(items))], "stage": stage})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_channel_stage(request, channel_id):
+    channel = _member_channel(request.user, channel_id)
+    if not channel or channel.kind != "stage": return _json_error("channel_not_found", 404)
+    data = _body(request) or {}
+    action = str(data.get("action", ""))
+    is_admin, _membership = _server_admin(request.user, channel.server)
+    speakers = [int(pk) for pk in (channel.stage_speakers or [])]
+    hands = [int(pk) for pk in (channel.stage_hands or [])]
+    uid = request.user.id
+    if action == "join":
+        if not is_admin: return _json_error("stage_speakers_admin_only", 403)
+        if uid not in speakers: speakers.append(uid)
+        hands = [pk for pk in hands if pk != uid]
+    elif action == "leave":
+        speakers = [pk for pk in speakers if pk != uid]
+    elif action == "hand_up":
+        if uid not in hands: hands.append(uid)
+    elif action == "hand_down":
+        hands = [pk for pk in hands if pk != uid]
+    elif action == "invite_speaker":
+        if not is_admin: return _json_error("permission_denied", 403)
+        target = int(data.get("user_id", 0) or 0)
+        if target and target not in speakers: speakers.append(target)
+        hands = [pk for pk in hands if pk != target]
+    elif action == "remove_speaker":
+        if not is_admin: return _json_error("permission_denied", 403)
+        target = int(data.get("user_id", 0) or 0)
+        speakers = [pk for pk in speakers if pk != target]
+    else:
+        return _json_error("invalid_stage_action")
+    channel.stage_speakers = speakers
+    channel.stage_hands = hands
+    channel.save(update_fields=["stage_speakers", "stage_hands"])
+    return JsonResponse({"ok": True})
 
 
 @login_required(login_url="/")
@@ -707,11 +934,57 @@ def api_channel_send(request, channel_id):
         if not is_admin: return _json_error("topic_post_restricted", 403)
     data = _body(request)
     content = str((data or {}).get("content", "")).strip()
-    if not content: return _json_error("empty_message")
     if len(content) > 4000: return _json_error("message_too_long")
-    m = ChannelMessage.objects.create(channel=channel, sender=request.user, content=content)
-    return JsonResponse({"message": {"id": m.pk, "content": m.content, "created_at": m.created_at.isoformat(),
-        "sender": {**_public_user_payload(request.user)}, "is_mine": True}}, status=201)
+    attachment = (data or {}).get("attachment")
+    attach_kind = attach_data = attach_name = ""
+    if isinstance(attachment, dict) and attachment.get("data"):
+        attach_kind = str(attachment.get("kind", "")).lower()
+        attach_data = str(attachment.get("data", ""))
+        attach_name = str(attachment.get("name", "")).strip()[:120]
+        if not _attachment_valid(attach_kind, attach_data): return _json_error("invalid_attachment")
+    if not content and not attach_data: return _json_error("empty_message")
+    reply_to = None
+    reply_id = (data or {}).get("reply_to")
+    if reply_id:
+        reply_to = ChannelMessage.objects.filter(pk=reply_id, channel=channel).first()
+        if not reply_to: return _json_error("reply_not_found", 404)
+    m = ChannelMessage.objects.create(channel=channel, sender=request.user, content=content,
+                                      reply_to=reply_to, attachment_data=attach_data,
+                                      attachment_kind=attach_kind, attachment_name=attach_name)
+    return JsonResponse({"message": _message_dict(m, request)}, status=201)
+
+
+@login_required(login_url="/")
+@require_POST
+def api_channel_react(request, channel_id, message_id):
+    channel = _member_channel(request.user, channel_id)
+    if not channel: return _json_error("channel_not_found", 404)
+    message = ChannelMessage.objects.filter(pk=message_id, channel=channel).first()
+    if not message: return _json_error("message_not_found", 404)
+    return _toggle_reaction(request, message)
+
+
+@login_required(login_url="/")
+@require_POST
+def api_message_react(request, conversation_id, message_id):
+    conversation = _member_conversation(request.user, conversation_id)
+    if not conversation: return _json_error("conversation_not_found", 404)
+    message = Message.objects.filter(pk=message_id, conversation=conversation).first()
+    if not message: return _json_error("message_not_found", 404)
+    return _toggle_reaction(request, message)
+
+
+def _toggle_reaction(request, message):
+    data = _body(request)
+    emoji = str((data or {}).get("emoji", "")).strip()
+    if not emoji or len(emoji) > 16: return _json_error("invalid_emoji")
+    field = "channel_message" if isinstance(message, ChannelMessage) else "message"
+    existing = Reaction.objects.filter(**{field: message, "user": request.user, "emoji": emoji}).first()
+    if existing:
+        existing.delete()
+    else:
+        Reaction.objects.create(**{field: message, "user": request.user, "emoji": emoji})
+    return JsonResponse({"ok": True, "reactions": _reaction_summary(message, request.user.id)})
 
 
 @login_required(login_url="/")
@@ -835,7 +1108,7 @@ def api_user_profile(request, user_id):
     if not user: return _json_error("user_not_found", 404)
     profile, _ = UserSettings.objects.get_or_create(user=user)
     online = bool(profile.show_online_status) if user.pk != request.user.pk else True
-    return JsonResponse({"profile": {**_public_user_payload(user), "online": online}})
+    return JsonResponse({"profile": {**_public_user_payload(user), "online": online, "badges": _badges_for(user)}})
 
 
 @login_required(login_url="/")
@@ -848,7 +1121,8 @@ def api_profile(request):
             "theme": profile.theme, "avatar_data": profile.avatar_data, "banner_data": profile.banner_data, "allow_direct_messages": profile.allow_direct_messages,
             "show_online_status": profile.show_online_status,
             "auth_provider": "google" if GoogleIdentity.objects.filter(user=request.user).exists() else "password",
-            "email_activated": (GoogleIdentity.objects.filter(user=request.user).values_list("email_activated", flat=True).first() if GoogleIdentity.objects.filter(user=request.user).exists() else True)}})
+            "email_activated": (GoogleIdentity.objects.filter(user=request.user).values_list("email_activated", flat=True).first() if GoogleIdentity.objects.filter(user=request.user).exists() else True),
+            "badges": _badges_for(request.user)}})
     data = _body(request)
     if data is None: return _json_error("invalid_request")
     if "username" in data:
