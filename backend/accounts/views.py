@@ -81,6 +81,7 @@ def auth_email_step(request):
     previous = EmailVerificationChallenge.objects.filter(email=email, verified_at__isnull=True).first()
     if previous and previous.created_at > now - timedelta(seconds=60):
         request.session["fuse_signup_email"] = email
+        request.session["fuse_signup_verified"] = False
         return _json_error("email_rate_limited", 429)
     code = f"{secrets.randbelow(1000000):06d}"
     challenge = EmailVerificationChallenge.objects.create(
@@ -141,7 +142,13 @@ def register(request):
     email = str(data.get("email", "")).strip().lower()
     username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
-    if email != request.session.get("fuse_signup_email") or not request.session.get("fuse_signup_verified"):
+    verified_challenge = EmailVerificationChallenge.objects.filter(email=email, verified_at__isnull=False).first()
+    if (
+        email != request.session.get("fuse_signup_email")
+        or not request.session.get("fuse_signup_verified")
+        or not verified_challenge
+        or verified_challenge.verified_at < timezone.now() - timedelta(minutes=30)
+    ):
         return _json_error("email_not_verified", 403)
     try:
         validate_email(email)
