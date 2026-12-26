@@ -6,9 +6,10 @@
 <meta name="theme-color" content="#090a12"><title>FUSE — فضای ارتباطی تو</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'site/messenger.css' %}?v=20261226ui24">
-<link rel="stylesheet" href="{% static 'site/messenger-v2.css' %}?v=20261226ui24">
-<link rel="stylesheet" href="{% static 'site/messenger-v3.css' %}?v=20261226ui24">
+<link rel="stylesheet" href="{% static 'site/messenger.css' %}?v=20261227v41">
+<link rel="stylesheet" href="{% static 'site/messenger-v2.css' %}?v=20261227v41">
+<link rel="stylesheet" href="{% static 'site/messenger-v3.css' %}?v=20261227v41">
+<link rel="stylesheet" href="{% static 'site/messenger-v4.css' %}?v=20261227v41">
 </head>
 <body>
 <div class="app-shell">
@@ -29,6 +30,7 @@
   </div></section>
   <header class="server-sidebar-head"><div><small>SERVER TOPICS</small><b id="serverSidebarTitle">سرور</b></div><button id="serverSidebarCreateChannel" type="button" aria-label="ساخت تاپیک" title="ساخت تاپیک">＋</button></header>
   <nav class="channel-list" id="channelList" aria-label="تاپیک‌های سرور"></nav>
+  <section class="sidebar-members" id="sidebarMembers" hidden><header><b>اعضا</b><small id="sidebarMembersCount"></small></header><div id="sidebarMemberList" class="sidebar-member-list"></div></section>
  </aside>
  <main>
   <header class="topbar"><div class="breadcrumbs"><span class="context-mark">◫</span><b id="context">گفتگوهای خصوصی</b><small id="contextType">/ پیام‌های شخصی و گروه‌ها</small></div><div class="top-tools"><span class="secure-label">FUSE · YOUR SPACE</span></div></header>
@@ -84,6 +86,22 @@
      <button type="submit" aria-label="ارسال پیام">➤</button>
      <input id="attachFile" type="file" hidden>
     </form>
+    <div id="attachMenu" class="attach-menu" hidden>
+     <button type="button" data-attach-kind="file"><i>📎</i><span><b>ارسال فایل</b><small>عکس، سند یا هر فایل</small></span></button>
+     <button type="button" data-attach-kind="poll"><i>📊</i><span><b>نظرسنجی</b><small>سوال با چند گزینه</small></span></button>
+     <button type="button" data-attach-kind="raffle"><i>🎁</i><span><b>قرعه‌کشی</b><small>قرعه‌کشی بین شرکت‌کننده‌ها</small></span></button>
+     <button type="button" data-attach-kind="location"><i>📍</i><span><b>مکان</b><small>اشتراک موقعیت مکانی</small></span></button>
+     <button type="button" data-attach-kind="music"><i>🎵</i><span><b>موزیک</b><small>پخش موزیک با پلیر FUSE</small></span></button>
+    </div>
+    <div id="voicePreviewBar" class="voice-preview-bar" hidden>
+     <span class="vp-icon">🎙</span>
+     <button type="button" class="voice-play" id="vpPlay" aria-label="پخش پیش‌نمایش">▶</button>
+     <div class="vp-track"><span class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="voice-progress" id="vpProgress"></span></div>
+     <span class="voice-time" id="vpTime">۰:۰۰</span>
+     <div class="vp-trim"><small>برش</small><input id="vpStart" type="range" min="0" max="100" value="0"><input id="vpEnd" type="range" min="0" max="100" value="100"></div>
+     <button type="button" class="rec-cancel" id="vpRedo">ضبط مجدد</button>
+     <button type="button" class="rec-send" id="vpSend">ارسال ویس</button>
+    </div>
     <div id="emojiPicker" class="emoji-picker" hidden></div>
     <div id="recordingBar" class="recording-bar" hidden>
      <span class="rec-dot"></span>
@@ -97,7 +115,7 @@
   </section>
   <section id="settings" class="page hidden">
    <div class="page-heading"><div><small>YOUR IDENTITY</small><h2>تنظیمات <span>حساب تو.</span></h2><p>اطلاعات و تجربه FUSE را مطابق سلیقه‌ات تنظیم کن.</p></div></div>
-   <div class="settings-shell"><nav class="settings-tabs" aria-label="بخش‌های تنظیمات"><div class="settings-nav-heading"><small>ACCOUNT CENTER</small><b>بخش‌های تنظیمات</b></div><button type="button" class="settings-nav-item active" data-settings-tab="profile"><i>◉</i><span><b>پروفایل</b><small>اطلاعات و هویت عمومی</small></span><em>←</em></button><button type="button" class="settings-nav-item" data-settings-tab="privacy"><i>◈</i><span><b>حریم خصوصی</b><small>دسترسی و وضعیت حضور</small></span><em>←</em></button><button type="button" class="settings-nav-item" data-settings-tab="appearance"><i>✧</i><span><b>ظاهر و تم</b><small>رنگ و شخصی‌سازی محیط</small></span><em>←</em></button><div class="settings-nav-foot"><span class="live-dot"></span> تنظیمات حساب FUSE</div></nav><div class="settings-layout">
+   <div class="settings-shell"><nav class="settings-tabs" aria-label="بخش‌های تنظیمات"><div class="settings-nav-heading"><small>ACCOUNT CENTER</small><b>بخش‌های تنظیمات</b></div><button type="button" class="settings-nav-item active" data-settings-tab="profile"><i>◉</i><span><b>پروفایل</b><small>اطلاعات و هویت عمومی</small></span><em>←</em></button><button type="button" class="settings-nav-item" data-settings-tab="privacy"><i>◈</i><span><b>حریم خصوصی</b><small>دسترسی و وضعیت حضور</small></span><em>←</em></button><button type="button" class="settings-nav-item" data-settings-tab="appearance"><i>✧</i><span><b>ظاهر و تم</b><small>رنگ و شخصی‌سازی محیط</small></span><em>←</em></button><button type="button" class="settings-nav-item" data-settings-tab="wallet"><i>◈</i><span><b>کیف پول</b><small>موجودی تومانی و تراکنش‌ها</small></span><em>←</em></button><div class="settings-nav-foot"><span class="live-dot"></span> تنظیمات حساب FUSE</div></nav><div class="settings-layout">
     <section class="settings-card" data-settings-section="profile"><div class="card-heading"><i>◉</i><div><b>پروفایل کاربری</b><small>اطلاعاتی که دیگران در FUSE می‌بینند.</small></div></div>
      <div class="profile-settings-grid"><div class="profile-editor-main"><div class="profile-summary"><button class="profile-avatar-picker" id="avatarPicker" type="button" aria-label="انتخاب تصویر پروفایل"><img id="profileAvatarPreview" alt="تصویر پروفایل" hidden><span id="profileAvatarFallback">{{ request.user.username|slice:":1"|upper }}</span><small>＋</small></button><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><div><b id="profileSummaryName">{{ request.user.username }}</b><small id="profileSummaryEmail">{{ request.user.email }}</small><button class="text-button google-activation-button" id="googleActivation" type="button" hidden>ارسال ایمیل فعال‌سازی</button><p>برای انتخاب تصویر روی آواتار بزن.</p></div><span class="account-tag">حساب فعال</span></div>
      <div class="profile-banner-tools"><button class="profile-banner-preview" id="profileBannerPreview" type="button" aria-label="انتخاب یا تغییر بنر پروفایل"><span>برای انتخاب بنر کلیک کن</span></button><button class="text-button" id="clearBanner" type="button">حذف بنر</button><input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="field-grid"><label class="field"><span>نام کاربری</span><input id="username" minlength="4" maxlength="24" placeholder="username" autocomplete="username"><small>شناسه‌ای که دیگران با آن پیدایت می‌کنند.</small></label><label class="field"><span>نام نمایشی</span><input id="displayName" maxlength="40" placeholder="مثلاً Mahdi" autocomplete="nickname"><small>این نام در گفتگوها نمایش داده می‌شود.</small></label><label class="field"><span>وضعیت فعلی</span><input id="statusText" maxlength="80" placeholder="الان مشغول چه کاری هستی؟"></label><label class="field full"><span>درباره من</span><textarea id="bio" maxlength="180" rows="3" placeholder="کمی درباره خودت بنویس..."></textarea><small id="bioCount">۰ از ۱۸۰ نویسه</small></label></div></div>
@@ -111,6 +129,15 @@
      <div class="settings-block"><div class="settings-block-head"><i>✦</i><div><b>امنیت حساب</b><small>رمز عبورت را دوره‌ای عوض کن تا حسابت امن بماند.</small></div></div>
       <div class="field-grid"><label class="field"><span>رمز عبور فعلی</span><div class="password-box"><input id="currentPassword" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="peek-password" data-peek="currentPassword" aria-label="نمایش رمز">◉</button></div></label><label class="field"><span>رمز عبور جدید</span><div class="password-box"><input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ کاراکتر"><button type="button" class="peek-password" data-peek="newPassword" aria-label="نمایش رمز">◉</button></div><div class="strength-meter" id="strengthMeter" hidden><i></i><i></i><i></i><i></i><span id="strengthLabel"></span></div></label><label class="field"><span>تکرار رمز جدید</span><div class="password-box"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="دوباره رمز جدید را بنویس"><button type="button" class="peek-password" data-peek="confirmPassword" aria-label="نمایش رمز">◉</button></div></label></div>
       <div class="settings-block-actions"><span id="passwordState" class="save-state"></span><button class="primary-button" id="savePassword" type="button">تغییر رمز عبور</button></div>
+     </div>
+    </section>
+    <section class="settings-card" data-settings-section="wallet" hidden><div class="card-heading"><i>◈</i><div><b>کیف پول تومانی</b><small>موجودی، شارژ و تراکنش‌های اخیر حساب تو.</small></div></div>
+     <div class="wallet-balance-card"><div class="wallet-balance-label">موجودی فعلی</div><div class="wallet-balance-amount"><b id="walletBalance">۰</b><span>تومان</span></div><div class="wallet-balance-foot"><span class="live-dot"></span> موجودی به تومان محاسبه می‌شود</div></div>
+     <div class="settings-block"><div class="settings-block-head"><i>✦</i><div><b>شارژ کیف پول</b><small>یکی از مبالغ زیر را برای افزایش موجودی انتخاب کن.</small></div></div>
+      <div class="wallet-topup-grid" id="walletTopups"></div>
+     </div>
+     <div class="settings-block"><div class="settings-block-head"><i>◉</i><div><b>تراکنش‌های اخیر</b><small>آخرین ۳۰ تراکنش کیف پول تو.</small></div></div>
+      <div class="wallet-tx-list" id="walletTxList"></div>
      </div>
     </section>
     <section class="settings-card" data-settings-section="appearance" hidden><div class="card-heading"><i>✧</i><div><b>ظاهر و تم</b><small>رنگ اصلی فضای شخصی‌ات را انتخاب کن.</small></div></div>
@@ -134,6 +161,7 @@
    <button type="button" class="ss-tab" data-ss-tab="invite"><i>✉</i><span><b>دعوت اعضا</b><small>کد دعوت سرور</small></span></button>
    <button type="button" class="ss-tab" data-ss-tab="roles"><i>◈</i><span><b>نقش‌ها</b><small>رنگ و اختیارات</small></span></button>
    <button type="button" class="ss-tab" data-ss-tab="members"><i>◉</i><span><b>اعضا</b><small>مدیریت اعضا</small></span></button>
+   <button type="button" class="ss-tab" data-ss-tab="reactions"><i>☺</i><span><b>ریکشن‌ها</b><small>محدودسازی ایموجی‌ها</small></span></button>
    <button type="button" id="serverSettingsClose" class="ss-close">✕ بستن</button>
   </aside>
   <div class="ss-panels">
@@ -141,10 +169,27 @@
    <section class="ss-panel" data-ss-panel="invite" hidden></section>
    <section class="ss-panel" data-ss-panel="roles" hidden></section>
    <section class="ss-panel" data-ss-panel="members" hidden></section>
+   <section class="ss-panel" data-ss-panel="reactions" hidden></section>
   </div>
- </section></div><div id="toast" role="status" aria-live="polite"></div>
+ </section></div><div id="musicPlayer" class="music-player" hidden>
+  <span class="mp-glyph">🎵</span>
+  <div class="mp-meta"><b id="mpTitle">—</b><small id="mpArtist"></small></div>
+  <button type="button" class="voice-play" id="mpPlay" aria-label="پخش/توقف">▶</button>
+  <div class="mp-track"><span class="voice-progress" id="mpProgress"></span></div>
+  <span class="voice-time" id="mpTime">۰:۰۰</span>
+  <button type="button" class="mp-close" id="mpClose" aria-label="بستن پخش‌کننده">✕</button>
+ </div>
+ <div class="modal-backdrop" id="badgesModal" hidden>
+  <section class="modal badges-modal" role="dialog" aria-modal="true">
+   <button class="modal-close" id="badgesClose" aria-label="بستن">×</button>
+   <div class="modal-symbol">✦</div><small class="eyebrow">FUSE BADGES</small><h2>نشان‌های تو</h2><p id="badgesModalDesc">روی هر نشان بزن تا جزئیاتش را ببینی.</p>
+   <div id="badgesList" class="badges-list"></div>
+  </section>
+ </div>
+ <div id="toast" role="status" aria-live="polite"></div>
 <div id="topicMenu" class="context-menu" hidden>
  <button type="button" data-topic-action="edit">✎ ویرایش تاپیک</button>
+ <button type="button" data-topic-action="perms">🔒 تنظیمات دسترسی نقش‌ها…</button>
  <button type="button" data-topic-action="section">▤ جابجایی به بخش…</button>
  <button type="button" data-topic-action="new-section">＋ بخش جدید برای این تاپیک</button>
  <button type="button" data-topic-action="delete" class="danger">🗑 حذف تاپیک</button>
@@ -154,7 +199,13 @@
  <button type="button" data-group-action="add">＋ ساخت تاپیک در این بخش</button>
  <button type="button" data-group-action="delete" class="danger">🗑 حذف بخش (تاپیک‌ها می‌مانند)</button>
 </div>
+<div id="memberMenu" class="context-menu" hidden>
+ <button type="button" data-member-action="profile">◉ مشاهده پروفایل</button>
+ <button type="button" data-member-action="role">◈ دادن نقش…</button>
+ <button type="button" data-member-action="kick" class="danger">↦ کیک از سرور</button>
+ <button type="button" data-member-action="ban" class="danger">⛔ بن از سرور</button>
+</div>
 <div id="reactionPicker" class="reaction-picker" hidden></div>
 <div id="lightbox" class="lightbox" hidden><img id="lightboxImage" alt="پیوست تصویری"><button id="lightboxClose" class="modal-close" aria-label="بستن">×</button></div>
-<script src="{% static 'site/messenger.js' %}?v=20261226ui24" defer></script>
+<script src="{% static 'site/messenger.js' %}?v=20261227v41" defer></script>
 </body></html>
