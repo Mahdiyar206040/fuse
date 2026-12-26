@@ -55,7 +55,7 @@
   const observerItems=$$(".reveal");if("IntersectionObserver"in window){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("visible");observer.unobserve(e.target)}}),{threshold:.12});observerItems.forEach(el=>observer.observe(el))}else observerItems.forEach(el=>el.classList.add("visible"));
   function renderAuthStep(){
     const visible=(id,show)=>{const el=$("#"+id);if(el)el.hidden=!show};
-    visible("authMethods",authStep!=="google_username");visible("emailField",authStep!=="google_username");visible("verificationField",authStep==="verify_email");visible("usernameField",authStep==="new_credentials"||authStep==="google_username");visible("passwordField",authStep==="password"||authStep==="new_credentials");visible("forgotPassword",authStep==="password");
+    visible("authMethods",authStep!=="google_username");visible("emailField",authStep!=="google_username");visible("verificationField",authStep==="verify_email");visible("usernameField",authStep==="new_credentials"||authStep==="google_username");visible("passwordField",authStep==="password"||authStep==="new_credentials"||authStep==="google_username");visible("forgotPassword",authStep==="password");
     $("#email").readOnly=authStep!=="email";$("#password").autocomplete=authStep==="password"?"current-password":"new-password";
     const labels={email:"ادامه",password:"ورود",verify_email:"تأیید ایمیل",new_credentials:"ساخت حساب",google_username:"ادامه به FUSE"},english={email:"Continue",password:"Log in",verify_email:"Verify email",new_credentials:"Create account",google_username:"Continue to FUSE"};
     $("#emailSubmitLabel").textContent=currentLang==="fa"?labels[authStep]:english[authStep];
@@ -63,7 +63,7 @@
     if(authStep==="password")subtitle=currentLang==="fa"?"برای این ایمیل حساب وجود دارد؛ رمز عبورت را وارد کن.":"An account exists. Enter your password.";
     else if(authStep==="verify_email")subtitle=currentLang==="fa"?"کد ارسال‌شده به ایمیلت را وارد کن.":"Enter the code sent to your email.";
     else if(authStep==="new_credentials")subtitle=currentLang==="fa"?"ایمیل تأیید شد؛ نام کاربری و رمز عبورت را انتخاب کن.":"Email verified. Choose a username and password.";
-    else if(authStep==="google_username")subtitle=currentLang==="fa"?"برای تکمیل حساب گوگل، یک نام کاربری یکتا انتخاب کن.":"Choose a unique username to finish your Google profile.";
+    else if(authStep==="google_username")subtitle=currentLang==="fa"?"نام کاربری یکتا و رمز عبور قوی انتخاب کن؛ ایمیل فعال‌سازی فقط با درخواست خودت ارسال می‌شود.":"Choose a unique username and strong password. Activation email is sent only on request."
     $("#authSubtitle").textContent=subtitle;
   }
   function openAuth(){authStep="email";authEmail="";$("#email").value="";$("#email").readOnly=false;$("#username").value="";$("#password").value="";$("#emailCode").value="";$("#authFeedback").textContent="";$("#passwordStrength").dataset.level="0";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>$("#email").focus(),80)}
@@ -94,7 +94,7 @@
       else if(authStep==="password"){await sendAuth("/api/auth/login/",{email:authEmail,password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"ورود موفق بود.":"Signed in.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),350)}
       else if(authStep==="verify_email"){await sendAuth("/api/auth/verify-email/",{email:authEmail,code:$("#emailCode").value.trim()});authStep="new_credentials";renderAuthStep();$("#authFeedback").textContent=currentLang==="fa"?"ایمیل تأیید شد؛ حالا مشخصات حسابت را بساز.":"Email verified. Create your account details."}
       else if(authStep==="new_credentials"){const data=await sendAuth("/api/auth/register/",{email:authEmail,username:$("#username").value.trim(),password:$("#password").value});if(data.authenticated){$("#authFeedback").textContent=currentLang==="fa"?"حساب ساخته شد.":"Account created.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),350)}}
-      else if(authStep==="google_username"){await sendAuth("/api/auth/google/profile/",{username:$("#username").value.trim()});$("#authFeedback").textContent=currentLang==="fa"?"پروفایل تکمیل شد.":"Profile completed.";setTimeout(()=>location.assign("/app/"),350)}
+      else if(authStep==="google_username"){await sendAuth("/api/auth/google/profile/",{username:$("#username").value.trim(),password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"پروفایل تکمیل شد.":"Profile completed.";setTimeout(()=>location.assign("/app/"),350)}
     }catch(error){$("#authFeedback").textContent=authMessage(error.message)}
     finally{button.disabled=false}
   });
