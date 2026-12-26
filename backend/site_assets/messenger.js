@@ -64,8 +64,9 @@ $("#cancelEdit").addEventListener("click",clearInlineEdit);
 $("#message").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#form").requestSubmit()}});
 async function loadServers(){try{const d=await api("/api/servers/");state.servers=d.servers||[];renderServerRail(state.servers)}catch(e){toast("دریافت سرورها انجام نشد.","error")}}
 let presenceTimer=null;
-async function sendServerPresence(){if(!state.activeServer)return;try{await api("/api/servers/"+state.activeServer+"/presence/",{method:"POST",body:"{}"});const data=await api("/api/servers/");const current=(data.servers||[]).find(s=>Number(s.id)===Number(state.activeServer));if(current)renderServerInfo(current)}catch(error){console.warn("Server presence update failed",error)}}
-function startPresence(){stopPresence();sendServerPresence();presenceTimer=setInterval(sendServerPresence,30000)}
+async function sendPresenceHeartbeat(){try{await api("/api/presence/",{method:"POST",body:"{}"});if(state.activeServer){const data=await api("/api/servers/");const current=(data.servers||[]).find(s=>Number(s.id)===Number(state.activeServer));if(current)renderServerInfo(current)}}catch(error){console.warn("Presence heartbeat failed",error)}}
+function startPresence(){if(presenceTimer)return;sendPresenceHeartbeat();presenceTimer=setInterval(sendPresenceHeartbeat,30000)}
+function stopPresence(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
 function stopPresence(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
 function openCropper(file,aspect,onDone){if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5000000){toast("تصویر باید PNG، JPG یا WebP و حداکثر ۵ مگابایت باشد.","error");return}const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{state.crop={image,aspect,onDone,src:reader.result,drag:null};$("#cropPreview").src=reader.result;$("#cropPreviewFrame").style.aspectRatio=String(aspect);$("#cropPreviewFrame").classList.toggle("wide",aspect>1);$("#cropZoom").value=1;$("#cropX").value=0;$("#cropY").value=0;updateCropPreview();$("#cropBackdrop").hidden=false};image.onerror=()=>toast("خواندن تصویر ناموفق بود.","error");image.src=reader.result};reader.readAsDataURL(file)}
 function updateCropPreview(){if(!state.crop)return;const z=Number($("#cropZoom").value),x=Number($("#cropX").value),y=Number($("#cropY").value);$("#cropPreview").style.objectPosition=(50+x/2)+"% "+(50+y/2)+"%";$("#cropPreview").style.transform="scale("+z+")"}
@@ -179,6 +180,6 @@ $$("[data-settings-tab]").forEach(tab=>tab.addEventListener("click",()=>{$$("[da
 ["#username","#displayName","#bio","#statusText"].forEach(sel=>$(sel).addEventListener("input",renderSelfPreview));
 $("#resetProfile").addEventListener("click",()=>{if(!state.profile)return;$("#username").value=state.profile.username||"";$("#displayName").value=state.profile.display_name||"";$("#bio").value=state.profile.bio||"";$("#statusText").value=state.profile.status_text||"";applyAvatar(state.profile.avatar_data||"");applyBanner(state.profile.banner_data||"");$("#bioCount").textContent=($("#bio").value.length).toLocaleString("fa-IR")+" از ۱۸۰ نویسه";renderSelfPreview();toast("تغییرات ذخیره‌نشده به آخرین نسخه ذخیره‌شده بازگشتند.")});
 $("#cropReset").addEventListener("click",()=>{$("#cropZoom").value=1;$("#cropX").value=0;$("#cropY").value=0;updateCropPreview()});
-loadServers();setView("home");loadProfile();
+loadServers();startPresence();setView("home");loadProfile();
 
 })();
