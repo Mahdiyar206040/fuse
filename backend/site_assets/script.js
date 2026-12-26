@@ -59,7 +59,12 @@
     $("#email").readOnly=authStep!=="email";$("#password").autocomplete=authStep==="password"?"current-password":"new-password";
     const labels={email:"ادامه",password:"ورود",verify_email:"تأیید ایمیل",new_credentials:"ساخت حساب",google_username:"ادامه به FUSE"},english={email:"Continue",password:"Log in",verify_email:"Verify email",new_credentials:"Create account",google_username:"Continue to FUSE"};
     $("#emailSubmitLabel").textContent=currentLang==="fa"?labels[authStep]:english[authStep];
-    $("#authSubtitle").textContent=authStep==="password"?(currentLang==="fa"?"برای این ایمیل حساب وجود دارد؛ رمز عبورت را وارد کن.":"An account exists. Enter your password."):(authStep==="verify_email"?(currentLang==="fa"?"کد ارسال‌شده به ایمیلت را وارد کن.":"Enter the code sent to your email."):(authStep==="new_credentials"?(currentLang==="fa"?"ایمیل تأیید شد؛ نام کاربری و رمز عبورت را انتخاب کن.":"Email verified. Choose a username and password."):(authStep==="google_username"?(currentLang==="fa"?"برای تکمیل حساب گوگل، یک نام کاربری یکتا انتخاب کن.":"Choose a unique username to finish your Google profile."):(currentLang==="fa"?"ایمیلت را وارد کن؛ FUSE مرحله بعد را تشخیص می‌دهد.":"Enter your email and FUSE will guide you.")));
+    let subtitle=currentLang==="fa"?"ایمیلت را وارد کن؛ FUSE مرحله بعد را تشخیص می‌دهد.":"Enter your email and FUSE will guide you.";
+    if(authStep==="password")subtitle=currentLang==="fa"?"برای این ایمیل حساب وجود دارد؛ رمز عبورت را وارد کن.":"An account exists. Enter your password.";
+    else if(authStep==="verify_email")subtitle=currentLang==="fa"?"کد ارسال‌شده به ایمیلت را وارد کن.":"Enter the code sent to your email.";
+    else if(authStep==="new_credentials")subtitle=currentLang==="fa"?"ایمیل تأیید شد؛ نام کاربری و رمز عبورت را انتخاب کن.":"Email verified. Choose a username and password.";
+    else if(authStep==="google_username")subtitle=currentLang==="fa"?"برای تکمیل حساب گوگل، یک نام کاربری یکتا انتخاب کن.":"Choose a unique username to finish your Google profile.";
+    $("#authSubtitle").textContent=subtitle;
   }
   function openAuth(){authStep="email";authEmail="";$("#email").value="";$("#email").readOnly=false;$("#username").value="";$("#password").value="";$("#emailCode").value="";$("#authFeedback").textContent="";$("#passwordStrength").dataset.level="0";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>$("#email").focus(),80)}
   function closeAuth(){$("#authOverlay").classList.remove("open");$("#authOverlay").setAttribute("aria-hidden","true");document.body.style.overflow="";$("#authFeedback").textContent="";$("#password").value="";$("#emailCode").value=""}
