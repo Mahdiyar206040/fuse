@@ -17,6 +17,6 @@ Open `index.html` in a browser or serve this directory with any static file serv
 - `script.js` — logo loading and UI interactions
 - `assets/fuse-logo.webp.b64` — optimized WebP logo stored as base64 text and decoded in the browser
 
-A Django backend scaffold now provides Google OAuth sign-in endpoints. The landing-page sign-in UI is not connected yet. Messaging, voice, email OTP, and production database setup remain future work.
+The Django backend now includes session-based messaging, server/channel workspaces, Google OAuth, email-first registration with verification codes, password login/reset, and optional Google-account email activation. Configure SMTP before using email verification or activation in production.
 
 See [backend/README.md](backend/README.md) for backend setup and the Google OAuth redirect URI.
