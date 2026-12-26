@@ -568,12 +568,8 @@ def api_servers(request):
 
 @login_required(login_url="/")
 @require_POST
-def api_server_presence(request, server_id):
-    membership = ServerMember.objects.filter(server_id=server_id, user=request.user).first()
-    if not membership:
-        return _json_error("server_not_found", 404)
-    membership.last_seen_at = timezone.now()
-    membership.save(update_fields=["last_seen_at"])
+def api_presence_heartbeat(request):
+    ServerMember.objects.filter(user=request.user).update(last_seen_at=timezone.now())
     return JsonResponse({"ok": True})
 
 
