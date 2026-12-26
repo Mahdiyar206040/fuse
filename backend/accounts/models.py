@@ -62,6 +62,7 @@ class ServerMember(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_memberships")
     role = models.CharField(max_length=12, default="member")
     joined_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["server", "user"], name="uniq_server_member")]
