@@ -221,7 +221,7 @@ def google_complete_profile(request):
         return _json_error("invalid_username")
     if len(password) > 128 or len(password) < 10 or not (
         re.search(r"[a-z]", password) and re.search(r"[A-Z]", password)
-        and re.search(r"\\d", password) and re.search(r"[^A-Za-z0-9]", password)
+        and re.search(r"\d", password) and re.search(r"[^A-Za-z0-9]", password)
     ):
         return _json_error("weak_password")
     try:
