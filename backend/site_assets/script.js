@@ -33,7 +33,7 @@
   const supportedFaCountries=new Set(["IR","AF","TJ"]);
   const saved=localStorage.getItem("fuse-language");
   let currentLang=saved==="fa"||saved==="en"?saved:"fa";
-  let authMode="signup";
+  let authStep="email",authEmail="";
   function applyLanguage(lang){
     currentLang=lang;const dict=translations[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="fa"?"rtl":"ltr";document.body.dir=lang==="fa"?"rtl":"ltr";
     $$("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(dict[key])el.textContent=dict[key]});
@@ -41,7 +41,7 @@
     $("#langLabel").textContent=lang==="fa"?"فارسی":"English";$("#langSwitch").setAttribute("aria-label",lang==="fa"?"Switch to English":"تغییر زبان به فارسی");
     document.title=lang==="fa"?"FUSE — بازی کن. وصل بمان.":"FUSE — Play together. Stay connected.";
     localStorage.setItem("fuse-language",lang);
-    setAuthMode(authMode);
+    renderAuthStep();
   }
   async function detectLanguage(){
     if(saved==="fa"||saved==="en")return;
@@ -53,25 +53,50 @@
   $("#langSwitch").addEventListener("click",()=>applyLanguage(currentLang==="fa"?"en":"fa"));
   const nav=$(".nav-links"),toggle=$(".menu-toggle");toggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open))});nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");toggle.setAttribute("aria-expanded","false")}));
   const observerItems=$$(".reveal");if("IntersectionObserver"in window){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("visible");observer.unobserve(e.target)}}),{threshold:.12});observerItems.forEach(el=>observer.observe(el))}else observerItems.forEach(el=>el.classList.add("visible"));
-  function openAuth(mode="signup"){setAuthMode(mode);$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>$(mode==="login"?"#identifier":"#email").focus(),80)}
-  function closeAuth(){$("#authOverlay").classList.remove("open");$("#authOverlay").setAttribute("aria-hidden","true");document.body.style.overflow="";$("#authFeedback").textContent="";$("#email").value="";$("#username").value="";$("#identifier").value="";$("#password").value=""}
-  $$("[data-open-auth]").forEach(b=>b.addEventListener("click",()=>openAuth(b.dataset.openAuth)));
+  function renderAuthStep(){
+    const visible=(id,show)=>{const el=$("#"+id);if(el)el.hidden=!show};
+    visible("authMethods",authStep!=="google_username");visible("emailField",authStep!=="google_username");visible("verificationField",authStep==="verify_email");visible("usernameField",authStep==="new_credentials"||authStep==="google_username");visible("passwordField",authStep==="password"||authStep==="new_credentials");visible("forgotPassword",authStep==="password");
+    $("#email").readOnly=authStep!=="email";$("#password").autocomplete=authStep==="password"?"current-password":"new-password";
+    const labels={email:"ادامه",password:"ورود",verify_email:"تأیید ایمیل",new_credentials:"ساخت حساب",google_username:"ادامه به FUSE"},english={email:"Continue",password:"Log in",verify_email:"Verify email",new_credentials:"Create account",google_username:"Continue to FUSE"};
+    $("#emailSubmitLabel").textContent=currentLang==="fa"?labels[authStep]:english[authStep];
+    $("#authSubtitle").textContent=authStep==="password"?(currentLang==="fa"?"برای این ایمیل حساب وجود دارد؛ رمز عبورت را وارد کن.":"An account exists. Enter your password."):(authStep==="verify_email"?(currentLang==="fa"?"کد ارسال‌شده به ایمیلت را وارد کن.":"Enter the code sent to your email."):(authStep==="new_credentials"?(currentLang==="fa"?"ایمیل تأیید شد؛ نام کاربری و رمز عبورت را انتخاب کن.":"Email verified. Choose a username and password."):(authStep==="google_username"?(currentLang==="fa"?"برای تکمیل حساب گوگل، یک نام کاربری یکتا انتخاب کن.":"Choose a unique username to finish your Google profile."):(currentLang==="fa"?"ایمیلت را وارد کن؛ FUSE مرحله بعد را تشخیص می‌دهد.":"Enter your email and FUSE will guide you.")));
+  }
+  function openAuth(){authStep="email";authEmail="";$("#email").value="";$("#email").readOnly=false;$("#username").value="";$("#password").value="";$("#emailCode").value="";$("#authFeedback").textContent="";$("#passwordStrength").dataset.level="0";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>$("#email").focus(),80)}
+  function closeAuth(){$("#authOverlay").classList.remove("open");$("#authOverlay").setAttribute("aria-hidden","true");document.body.style.overflow="";$("#authFeedback").textContent="";$("#password").value="";$("#emailCode").value=""}
+  $$("[data-open-auth]").forEach(b=>b.addEventListener("click",openAuth));
   $("#authClose").addEventListener("click",closeAuth);$("#authOverlay").addEventListener("click",e=>{if(e.target===$("#authOverlay"))closeAuth()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAuth()});
-  function setAuthMode(mode){authMode=mode;$("#emailField").hidden=mode==="login";$("#signupFields").hidden=mode==="login";$("#loginIdentifier").hidden=mode!=="login";$("#forgotPassword").hidden=mode!=="login";$("#email").required=mode==="signup";$("#username").required=mode==="signup";$("#identifier").required=mode==="login";$("#password").autocomplete=mode==="login"?"current-password":"new-password";$$("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===mode));$("#authTitle").textContent=translations[currentLang][mode==="login"?"tabLoginTitle":"authTitle"];$("#emailSubmit [data-i18n]").textContent=translations[currentLang][mode==="login"?"loginOtp":"sendOtp"];$("#authFeedback").textContent=""}
-  $$("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>setAuthMode(b.dataset.authTab)));
   $("#togglePassword").addEventListener("click",()=>{const input=$("#password");input.type=input.type==="password"?"text":"password"});
-  $("#googleAuth").addEventListener("click",()=>{ $("#googleAuth").disabled=true; $("#authFeedback").textContent=currentLang==="fa"?"در حال انتقال به ورود امن گوگل…":"Redirecting to secure Google sign-in…"; window.location.assign("/auth/google/"); });
+  $("#googleAuth").addEventListener("click",()=>{$("#googleAuth").disabled=true;$("#authFeedback").textContent=currentLang==="fa"?"در حال انتقال به ورود امن گوگل…":"Redirecting to secure Google sign-in…";window.location.assign("/auth/google/")});
   const authResult=new URLSearchParams(window.location.search).get("auth");
   if(authResult){
-    const messages={fa:{success:"ورود با گوگل با موفقیت انجام شد.",google_error:"ورود گوگل کامل نشد. دوباره تلاش کن.",account_link_required:"برای این ایمیل حسابی وجود دارد؛ اتصال حساب باید جداگانه انجام شود."},en:{success:"You are signed in with Google.",google_error:"Google sign-in could not be completed. Please try again.",account_link_required:"An account already exists for this email. Account linking needs a separate step."}};
-    openAuth("login");
-    $("#authFeedback").textContent=(messages[currentLang]||messages.en)[authResult]||messages[currentLang].google_error;
+    if(authResult==="google_profile"){openAuth();authStep="google_username";renderAuthStep();$("#authMethods").hidden=true}
+    else if(authResult==="google_activated"||authResult==="activation_error"){openAuth();$("#authFeedback").textContent=authResult==="google_activated"?"ایمیل حساب گوگل با موفقیت فعال شد.":"پیوند فعال‌سازی معتبر نیست یا منقضی شده است."}
+    else {openAuth();$("#authFeedback").textContent=authResult==="google_error"?"ورود گوگل کامل نشد. دوباره تلاش کن.":authResult==="account_link_required"?"برای این ایمیل حسابی وجود دارد؛ اتصال حساب باید جداگانه انجام شود.":"ورود کامل نشد."}
     window.history.replaceState({},document.title,window.location.pathname+window.location.hash);
   }
-  fetch("/api/auth/me/",{credentials:"same-origin",headers:{"Accept":"application/json"}}).then(r=>r.ok?r.json():null).then(data=>{if(data&&data.authenticated){document.documentElement.dataset.authenticated="true";}}).catch(()=>{});
+  fetch("/api/auth/me/",{credentials:"same-origin",headers:{"Accept":"application/json"}}).then(r=>r.ok?r.json():null).then(data=>{if(data&&data.authenticated)document.documentElement.dataset.authenticated="true"}).catch(()=>{});
   function csrfToken(){const match=document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);return match?decodeURIComponent(match[1]):""}
   async function sendAuth(url,payload){const response=await fetch(url,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrfToken(),"Accept":"application/json"},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"request_failed");return data}
-  $("#emailForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("#emailSubmit");button.disabled=true;$("#authFeedback").textContent=currentLang==="fa"?"در حال بررسی اطلاعات…":"Please wait…";try{if(authMode==="signup"){const data=await sendAuth("/api/auth/register/",{email:$("#email").value.trim(),username:$("#username").value.trim(),password:$("#password").value});if(data.authenticated){$("#authFeedback").textContent=currentLang==="fa"?"حساب ساخته شد و وارد شدی.":"Account created. You are signed in.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),500)}}else{await sendAuth("/api/auth/login/",{identifier:$("#identifier").value.trim(),password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"ورود موفق بود.":"Signed in successfully.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),500)}}catch(error){const fa={invalid_email:"ایمیل معتبر وارد کن.",invalid_username:"نام کاربری باید ۳ تا ۲۴ کاراکتر و شامل حروف، عدد، _ یا - باشد.",weak_password:"رمز عبور باید حداقل ۸ کاراکتر باشد.",username_taken:"این نام کاربری قبلاً ثبت شده است.",email_taken:"برای این ایمیل قبلاً حساب ساخته شده است.",invalid_credentials:"ایمیل/نام کاربری یا رمز عبور اشتباه است."};const en={invalid_email:"Enter a valid email address.",invalid_username:"Username must be 3–24 characters and use letters, numbers, _ or -.",weak_password:"Password must be at least 8 characters.",username_taken:"That username is already taken.",email_taken:"An account already uses this email.",invalid_credentials:"Email/username or password is incorrect."};$("#authFeedback").textContent=(currentLang==="fa"?fa:en)[error.message]||(currentLang==="fa"?"انجام عملیات ممکن نشد. دوباره تلاش کن.":"Something went wrong. Please try again.");}finally{button.disabled=false}});
-  $("#forgotPasswordButton").addEventListener("click",async()=>{const email=prompt(currentLang==="fa"?"ایمیل حساب خود را وارد کن تا پیوند بازیابی رمز برایت ارسال شود:":"Enter your account email to receive a password reset link:");if(!email)return;try{await sendAuth("/api/auth/password-reset/",{email});$("#authFeedback").textContent=currentLang==="fa"?"اگر حسابی با این ایمیل وجود داشته باشد، پیوند بازیابی ارسال می‌شود.":"If an account exists, a reset link will be sent."}catch(_){$("#authFeedback").textContent=currentLang==="fa"?"درخواست بازیابی انجام نشد.":"Could not request a password reset."}});
+  function authMessage(error){
+    const fa={invalid_email:"یک ایمیل معتبر وارد کن.",invalid_username:"نام کاربری باید ۴ تا ۲۴ نویسه و فقط شامل حروف انگلیسی، عدد و زیرخط باشد.",weak_password:"رمز باید ۱۰ تا ۱۲۸ نویسه و شامل حروف بزرگ و کوچک، عدد و نماد باشد.",username_taken:"این نام کاربری قبلاً انتخاب شده است.",email_taken:"برای این ایمیل قبلاً حساب ساخته شده است.",invalid_credentials:"رمز عبور اشتباه است.",email_rate_limited:"برای ارسال دوباره کد کمی صبر کن.",email_delivery_unavailable:"ارسال ایمیل در حال حاضر در دسترس نیست؛ تنظیمات سرویس ایمیل را بررسی کنید.",invalid_verification_code:"کد تأیید اشتباه است.",verification_expired:"کد تأیید منقضی شده است؛ دوباره درخواست بده.",verification_locked:"تعداد تلاش‌ها بیش از حد مجاز است."};
+    const en={invalid_email:"Enter a valid email address.",invalid_username:"Username must be 4–24 characters using letters, numbers and underscores.",weak_password:"Use 10–128 characters with upper/lowercase letters, a number and a symbol.",username_taken:"That username is already taken.",email_taken:"An account already uses this email.",invalid_credentials:"Incorrect password.",email_rate_limited:"Please wait before requesting another code.",email_delivery_unavailable:"Email delivery is currently unavailable.",invalid_verification_code:"The verification code is incorrect.",verification_expired:"The verification code has expired.",verification_locked:"Too many attempts."};
+    return (currentLang==="fa"?fa:en)[error]||(currentLang==="fa"?"انجام عملیات ممکن نشد. دوباره تلاش کن.":"Something went wrong. Please try again.");
+  }
+  $("#emailForm").addEventListener("submit",async e=>{
+    e.preventDefault();const button=$("#emailSubmit");button.disabled=true;$("#authFeedback").textContent=currentLang==="fa"?"در حال بررسی…":"Please wait…";
+    try{
+      if(authStep==="email"){authEmail=$("#email").value.trim().toLowerCase();const data=await sendAuth("/api/auth/email-step/",{email:authEmail});authStep=data.step;$("#email").value=authEmail;renderAuthStep();$("#authFeedback").textContent=authStep==="password"?(currentLang==="fa"?"حساب پیدا شد؛ رمز عبور را وارد کن.":"Account found. Enter your password."):(currentLang==="fa"?"کد تأیید به ایمیلت ارسال شد.":"A verification code was sent to your email.")}
+      else if(authStep==="password"){await sendAuth("/api/auth/login/",{email:authEmail,password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"ورود موفق بود.":"Signed in.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),350)}
+      else if(authStep==="verify_email"){await sendAuth("/api/auth/verify-email/",{email:authEmail,code:$("#emailCode").value.trim()});authStep="new_credentials";renderAuthStep();$("#authFeedback").textContent=currentLang==="fa"?"ایمیل تأیید شد؛ حالا مشخصات حسابت را بساز.":"Email verified. Create your account details."}
+      else if(authStep==="new_credentials"){const data=await sendAuth("/api/auth/register/",{email:authEmail,username:$("#username").value.trim(),password:$("#password").value});if(data.authenticated){$("#authFeedback").textContent=currentLang==="fa"?"حساب ساخته شد.":"Account created.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),350)}}
+      else if(authStep==="google_username"){await sendAuth("/api/auth/google/profile/",{username:$("#username").value.trim()});$("#authFeedback").textContent=currentLang==="fa"?"پروفایل تکمیل شد.":"Profile completed.";setTimeout(()=>location.assign("/app/"),350)}
+    }catch(error){$("#authFeedback").textContent=authMessage(error.message)}
+    finally{button.disabled=false}
+  });
+  $("#password").addEventListener("input",()=>{
+    const value=$("#password").value;let score=0;if(value.length>=10)score++;if(/[a-z]/.test(value)&&/[A-Z]/.test(value))score++;if(/\d/.test(value))score++;if(/[^A-Za-z0-9]/.test(value))score++;
+    $("#passwordStrength").dataset.level=String(score);const labels=currentLang==="fa"?["وارد کردن رمز","ضعیف","متوسط","خوب","قوی"]:["Enter a password","Weak","Fair","Good","Strong"];$("#passwordStrengthText").textContent=labels[score];
+  });
+  $("#forgotPasswordButton").addEventListener("click",async()=>{if(!authEmail)return;try{await sendAuth("/api/auth/password-reset/",{email:authEmail});$("#authFeedback").textContent=currentLang==="fa"?"اگر حسابی با این ایمیل وجود داشته باشد، پیوند بازیابی ارسال می‌شود.":"If an account exists, a reset link will be sent."}catch(error){$("#authFeedback").textContent=authMessage(error.message)}});
   detectLanguage();
 })();
