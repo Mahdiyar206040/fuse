@@ -64,15 +64,17 @@ class StagedEmailAuthenticationTests(TestCase):
             data='{"email":"tries@example.com"}',
             content_type="application/json",
         )
+        code = re.search(r"\b(\d{6})\b", mail.outbox[0].body).group(1)
+        wrong_code = f"{(int(code) + 1) % 1000000:06d}"
         for _ in range(5):
             self.client.post(
                 "/api/auth/verify-email/",
-                data='{"email":"tries@example.com","code":"000000"}',
+                data='{"email":"tries@example.com","code":"' + wrong_code + '"}',
                 content_type="application/json",
             )
         locked = self.client.post(
             "/api/auth/verify-email/",
-            data='{"email":"tries@example.com","code":"000000"}',
+            data='{"email":"tries@example.com","code":"' + wrong_code + '"}',
             content_type="application/json",
         )
         self.assertEqual(locked.status_code, 429)
