@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 import requests
 from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.password_validation import validate_password
@@ -234,6 +234,7 @@ def google_complete_profile(request):
     request.user.username = username
     request.user.set_password(password)
     request.user.save(update_fields=["username", "password"])
+    update_session_auth_hash(request, request.user)
     identity.profile_complete = True
     identity.save(update_fields=["profile_complete"])
     return JsonResponse({"ok": True, "authenticated": True, "user": _user_payload(request.user)})
