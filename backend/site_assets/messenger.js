@@ -1,21 +1,22 @@
 (()=>{
 "use strict";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const state={view:"home",conversation:null,channel:null,filter:"all",profile:null,modal:null,returnFocus:null,activeServer:null,selectedMessage:null,longPressTimer:null,editingMessage:null,serverImageData:"",crop:null};
+const state={view:"home",conversation:null,channel:null,filter:"all",profile:null,modal:null,returnFocus:null,activeServer:null,selectedMessage:null,longPressTimer:null,editingMessage:null,serverImageData:"",crop:null,navigationToken:0};
 const toast=(message,type="info")=>{const el=$("#toast");el.textContent=message;el.dataset.type=type;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2800)};
 const csrf=()=>{const m=document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):""};
 async function api(url,options={}){const headers={"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{}),...(options.method&&options.method!=="GET"?{"X-CSRFToken":csrf()}:{}),...(options.headers||{})};const response=await fetch(url,{credentials:"same-origin",...options,headers});if(response.status===401||response.redirected){location.assign("/");throw new Error("session_expired")}const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||"request_failed");error.status=response.status;throw error}return data}
 const escapeHTML=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const time=s=>s?new Date(s).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"";
 function setView(name){
- if(name!=="messages"){
-  state.activeServer=null;state.channel=null;
+ state.navigationToken++;
+ if(name!=="messages"&&name!=="server"){
+  state.activeServer=null;state.channel=null;state.conversation=null;
   $("#serverSidebar").hidden=true;$("#serverWelcome").hidden=true;
   $("#chat").classList.remove("server-selected");$(".app-shell").classList.remove("server-mode");
-  $$("#serverRail .server-rail-item").forEach(button=>button.classList.remove("active"));
+  $("#serverRail .server-rail-item").forEach(button=>button.classList.remove("active"));
   $("#newChannel").hidden=true;$("#newChat").hidden=false;$("#joinServer").hidden=false;
  }
- state.view=name;$("#home").classList.toggle("hidden",name!=="home");$("#chat").classList.toggle("hidden",name!=="messages");$("#settings").classList.toggle("hidden",name!=="settings");
+ state.view=name;$("#home").classList.toggle("hidden",name!=="home");$("#chat").classList.toggle("hidden",name!=="messages"&&name!=="server");$("#settings").classList.toggle("hidden",name!=="settings");
  $$("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===name&&!(name==="messages"&&state.activeServer)));
  if(name==="settings"){$("#sideTitle").textContent="تنظیمات";$("#context").textContent="تنظیمات";$("#contextType").textContent="/ حساب و شخصی‌سازی";loadProfile()}
  else if(name==="home"){$("#sideTitle").textContent="اخبار FUSE";$("#context").textContent="FUSE — خانه";$("#contextType").textContent="/ اخبار، معرفی و آموزش"}
@@ -72,12 +73,12 @@ function createServer(){state.serverImageData="";state.modal={mode:"server"};sho
 function joinServer(){state.modal={mode:"join"};showModal({title:"پیوستن به سرور",description:"کد دعوتی را که از مدیر سرور دریافت کرده‌ای وارد کن.",submit:"پیوستن",fields:[{name:"invite_code",label:"کد دعوت",placeholder:"کد دعوت سرور",required:true,max:64}]})}
 $("#joinServer").addEventListener("click",joinServer);
 function openChannel(id,title){
- clearInlineEdit();state.channel=id;state.conversation=null;
+ state.navigationToken++;clearInlineEdit();state.channel=id;state.conversation=null;
  $(".app-shell").classList.add("server-mode");$("#serverSidebar").hidden=false;$("#chat").classList.add("server-selected");
  $("#serverWelcome").hidden=true;$("#emptyChat").hidden=true;$("#composerWrap").hidden=false;
  $$("#channelList .channel-link").forEach(button=>button.classList.toggle("active",Number(button.dataset.channelId)===Number(id)));
  $("#sideTitle").textContent=title.split(" / #")[0];$("#context").textContent=title;$("#contextType").textContent="/ کانال سرور";
- setView("messages");loadChannelMessages();
+ setView("server");loadChannelMessages();
 }
 function renderServerRail(servers){
  const rail=$("#serverRail");if(!rail)return;rail.innerHTML="";
@@ -88,8 +89,11 @@ function renderServerRail(servers){
  });
 }
 async function selectServer(id){
+ const navigation=++state.navigationToken;
  try{
-  const data=await api("/api/servers/");const server=data.servers.find(item=>Number(item.id)===Number(id));
+  const data=await api("/api/servers/");
+  if(navigation!==state.navigationToken)return;
+  const server=data.servers.find(item=>Number(item.id)===Number(id));
   if(!server){toast("این سرور دیگر در دسترس نیست.","error");await loadServers();return}
   state.activeServer=server.id;state.conversation=null;state.channel=null;clearInlineEdit();
   renderServerRail(data.servers);$(".app-shell").classList.add("server-mode");$("#serverSidebar").hidden=false;$("#chat").classList.add("server-selected");
@@ -104,8 +108,10 @@ async function selectServer(id){
   $("#emptyChat").hidden=true;$("#feed").innerHTML="";$("#composerWrap").hidden=true;
   $("#newChat").hidden=true;$("#newChannel").hidden=false;$("#joinServer").hidden=true;
   $("#conversationHeadingTitle").textContent=server.name;$("#conversationHeadingSubtitle").textContent="کانال‌ها در ستون کناری قرار دارند.";
-  $("#context").textContent=server.name;$("#contextType").textContent="/ کانال‌های سرور";setView("messages");
- }catch(error){toast(messageFor(error),"error")}
+  $("#context").textContent=server.name;$("#contextType").textContent="/ کانال‌های سرور";setView("server");
+  const general=server.channels.find(channel=>channel.name==="general")||server.channels[0];
+  if(general)openChannel(general.id,server.name+" / #"+general.name);
+ }catch(error){if(navigation===state.navigationToken)toast(messageFor(error),"error")}
 }
 function applyAvatar(data){const img=$("#profileAvatarPreview"),fallback=$("#profileAvatarFallback"),railImg=$("#railAvatarImage"),railFallback=$("#railAvatarFallback");if(data){img.src=data;img.hidden=false;fallback.hidden=true;railImg.src=data;railImg.hidden=false;railFallback.hidden=true}else{img.removeAttribute("src");img.hidden=true;fallback.hidden=false;railImg.removeAttribute("src");railImg.hidden=true;railFallback.hidden=false}}
 function applyBanner(data){const el=$("#profileBannerPreview");el.style.backgroundImage=data?'url("'+data+'")':"none";el.classList.toggle("has-image",!!data);const hint=el.querySelector("span");if(hint)hint.hidden=!!data;renderSelfPreview()}
