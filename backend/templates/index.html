@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/static/site/assets/favicon.svg">
-<link rel="stylesheet" href="/static/site/styles.css">
+<link rel="stylesheet" href="/static/site/styles.css?v=20261226authflow1">
 </head>
 <body>
 <div class="noise"></div><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -47,17 +47,15 @@
 <section class="join-section section-wrap"><div class="join-inner reveal"><div class="section-kicker" data-i18n="nextMatch">مسابقه بعدی از اینجا شروع می‌شه</div><h2 data-i18n-html="ready">آماده‌ای <span class="gradient-text">FUSE</span> بشی؟</h2><p data-i18n="joinText">ما داریم خانه تازه‌ای برای ارتباط گیمرها می‌سازیم. شروع ماجرا همین‌جاست.</p><button class="button button-primary" data-open-auth="signup"><span data-i18n="createAccount">ساخت حساب کاربری</span><span class="arrow">↗</span></button><span class="join-note">FUSE MESSENGER · COMING TO LIFE</span></div></section>
 </main>
 <footer class="footer"><a class="brand" href="#home"><img class="brand-mark" alt="" data-fuse-logo><span>FUSE</span></a><span data-i18n="footerLine">بازی کن. با هم بمون.</span><a href="#home" data-i18n="backTop">بازگشت به بالا ↑</a><small>© 2026 FUSE. BUILT FOR THE SQUAD.</small></footer>
-<div class="auth-overlay" id="authOverlay" aria-hidden="true"><section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="auth-close" id="authClose" aria-label="Close">×</button><div class="auth-brand"><img alt="FUSE" data-fuse-logo><span>FUSE</span></div><div class="auth-kicker" data-i18n="authKicker">به جمع خودت خوش اومدی</div><h2 id="authTitle" data-i18n="authTitle">حساب FUSE تو</h2><p class="auth-subtitle" data-i18n="authSubtitle">برای شروع، روش ورودت رو انتخاب کن.</p>
-<div class="auth-tabs"><button class="auth-tab active" data-auth-tab="signup" data-i18n="tabSignup">ساخت حساب</button><button class="auth-tab" data-auth-tab="login" data-i18n="tabLogin">ورود</button></div>
-<div class="auth-methods"><button class="google-button" id="googleAuth"><span class="google-g">G</span><span data-i18n="googleContinue">ادامه با Google</span></button><div class="or-divider"><span data-i18n="orEmail">یا با ایمیل ادامه بده</span></div></div>
+<div class="auth-overlay" id="authOverlay" aria-hidden="true"><section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="auth-close" id="authClose" aria-label="Close">×</button><div class="auth-brand"><img alt="FUSE" data-fuse-logo><span>FUSE</span></div><div class="auth-kicker" data-i18n="authKicker">به FUSE خوش آمدی</div><h2 id="authTitle" data-i18n="authTitle">حساب FUSE تو</h2><p class="auth-subtitle" id="authSubtitle">برای ورود یا ساخت حساب، ایمیلت را وارد کن.</p>
+<div class="auth-methods" id="authMethods"><button class="google-button" id="googleAuth" type="button"><span class="google-g">G</span><span data-i18n="googleContinue">ادامه با Google</span></button><div class="or-divider"><span data-i18n="orEmail">یا با ایمیل ادامه بده</span></div></div>
 <form id="emailForm" novalidate>
-<div id="emailField"><label for="email" data-i18n="emailLabel">آدرس ایمیل</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
-<div id="signupFields"><label for="username" data-i18n="usernameLabel">نام کاربری</label><input id="username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" placeholder="player_one"></div>
-<div id="loginIdentifier" hidden><label for="identifier" data-i18n="identifierLabel">ایمیل یا نام کاربری</label><input id="identifier" name="identifier" type="text" autocomplete="username" placeholder="player_one یا you@example.com"></div>
-<label for="password" data-i18n="passwordLabel">رمز عبور</label><div class="password-wrap"><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="••••••••" required><button type="button" id="togglePassword" aria-label="Show password">◉</button></div>
-<small class="field-hint" data-i18n="passwordHint">حداقل ۸ کاراکتر؛ رمزت رو با کسی به اشتراک نذار.</small>
-<div id="forgotPassword" hidden><button type="button" class="text-button" id="forgotPasswordButton" data-i18n="forgotPassword">رمز عبور را فراموش کرده‌ام</button></div>
-<button class="button button-primary auth-submit" type="submit" id="emailSubmit"><span data-i18n="createAccount">ساخت حساب</span><span class="arrow">↗</span></button><p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p></form>
+<div id="emailField" class="auth-step-field"><label for="email" data-i18n="emailLabel">آدرس ایمیل</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required></div>
+<div id="verificationField" class="auth-step-field" hidden><label for="emailCode">کد تأیید ایمیل</label><input id="emailCode" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="کد ۶ رقمی"></div>
+<div id="usernameField" class="auth-step-field" hidden><label for="username">نام کاربری</label><input id="username" name="username" type="text" minlength="4" maxlength="24" autocomplete="username" placeholder="player_one"><small class="field-hint">۴ تا ۲۴ نویسه؛ فقط حروف انگلیسی، عدد و زیرخط.</small></div>
+<div id="passwordField" class="auth-step-field" hidden><label for="password">رمز عبور</label><div class="password-wrap"><input id="password" name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="رمز عبور قوی انتخاب کن"><button type="button" id="togglePassword" aria-label="Show password">◉</button></div><div class="password-strength" id="passwordStrength" data-level="0"><span></span><span></span><span></span><span></span></div><small class="field-hint" id="passwordStrengthText">حداقل ۱۰ نویسه، حروف بزرگ و کوچک، عدد و نماد.</small></div>
+<div id="forgotPassword" hidden><button type="button" class="text-button" id="forgotPasswordButton">رمز عبور را فراموش کرده‌ام</button></div>
+<button class="button button-primary auth-submit" type="submit" id="emailSubmit"><span id="emailSubmitLabel">ادامه</span><span class="arrow">↗</span></button><p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p></form>
 <p class="legal-note" data-i18n="legal">با ادامه دادن، با شرایط استفاده و حریم خصوصی FUSE موافقت می‌کنی.</p><div class="auth-foot"><span data-i18n="authFoot">ساخته‌شده برای گیمرها، با فکر امنیت.</span><span>✦</span></div></section></div>
-<script src="/static/site/script.js" defer></script>
+<script src="/static/site/script.js?v=20261226authflow1" defer></script>
 </body></html>
