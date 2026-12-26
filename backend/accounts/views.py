@@ -23,7 +23,9 @@ from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from google.auth.exceptions import GoogleAuthError
 
-from .models import GoogleIdentity, EmailVerificationChallenge, Server, ServerMember, UserSettings
+from .models import (GoogleIdentity, EmailVerificationChallenge, Server, ServerMember, UserSettings)
+from .models import (ROLE_PERMS, Role, Channel, ChannelGroup, ChannelMessage, Conversation,
+                     ConversationMember, Message, Reaction, PollVote, StageChunk, ServerBan, WalletTransaction)
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -415,14 +417,23 @@ def logout_view(request):
 
 # --- FUSE messenger API -----------------------------------------------------
 import json
+import random
 import re
 import secrets
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from .models import (Conversation, ConversationMember, Message, Server, ServerMember,
-                     Channel, ChannelGroup, ChannelMessage, UserSettings, Role, Reaction)
+
+BADGE_CATALOG = [
+    {"id": "founder", "label": "بنیان‌گذار FUSE", "desc": "سازنده و تیم اصلی FUSE", "from": "#f6d365", "to": "#fda085"},
+    {"id": "verified", "label": "حساب تأییدشده", "desc": "ایمیل این حساب با Google تأیید شده است", "from": "#4facfe", "to": "#00f2fe"},
+    {"id": "pioneer", "label": "پیشگام", "desc": "از نخستین روزهای FUSE همراه ما بوده", "from": "#a18cd1", "to": "#fbc2eb"},
+    {"id": "architect", "label": "معمار کامیونیتی", "desc": "حداقل یک سرور ساخته است", "from": "#43e97b", "to": "#38f9d7"},
+    {"id": "moderator", "label": "مدیر صحنه", "desc": "مدیر دست‌کم یک سرور است", "from": "#fa709a", "to": "#fee140"},
+    {"id": "gamer", "label": "گیمر", "desc": "بخشی از دنیای گیمینگ FUSE", "from": "#7c5cff", "to": "#38bdf8"},
+]
+BADGES = {b["id"]: b for b in BADGE_CATALOG}
 
 
 def _body(request):
@@ -476,6 +487,33 @@ def _reaction_summary(obj, user_id):
     return list(summary.values())
 
 
+def _extra_payload(m, user_id):
+    """Rich-content payload: polls, raffles, location and music cards."""
+    extra = m.extra_data if isinstance(m.extra_data, dict) else {}
+    if not extra:
+        return None
+    out = dict(extra)
+    field = "channel_message" if isinstance(m, ChannelMessage) else "message"
+    if extra.get("type") == "poll":
+        options = list(extra.get("options") or [])
+        counts = [0] * len(options)
+        my = None
+        votes = PollVote.objects.filter(**{field: m})
+        total = 0
+        for vote in votes:
+            if 0 <= vote.choice < len(options):
+                counts[vote.choice] += 1
+                total += 1
+                if vote.user_id == user_id:
+                    my = vote.choice
+        out.update({"counts": counts, "total": total, "my_vote": my})
+    elif extra.get("type") == "raffle":
+        joined = PollVote.objects.filter(**{field: m}).count()
+        mine = PollVote.objects.filter(**{field: m}, user_id=user_id).exists()
+        out.update({"joined": joined, "i_joined": mine})
+    return out
+
+
 def _message_dict(m, request):
     reply = m.reply_to
     reply_payload = None
@@ -492,17 +530,8 @@ def _message_dict(m, request):
             "is_mine": m.sender_id == request.user.id,
             "attachment": ({"kind": m.attachment_kind, "data": m.attachment_data, "name": m.attachment_name} if m.attachment_kind else None),
             "reply_to": reply_payload,
+            "extra": _extra_payload(m, request.user.id),
             "reactions": _reaction_summary(m, request.user.id)}
-
-
-BADGES = {
-    "founder": {"label": "بنیان‌گذار FUSE", "desc": "سازنده و تیم اصلی FUSE", "from": "#f6d365", "to": "#fda085"},
-    "verified": {"label": "حساب تأییدشده", "desc": "ایمیل این حساب با Google تأیید شده است", "from": "#4facfe", "to": "#00f2fe"},
-    "pioneer": {"label": "پیشگام", "desc": "از نخستین روزهای FUSE همراه ما بوده", "from": "#a18cd1", "to": "#fbc2eb"},
-    "architect": {"label": "معمار کامیونیتی", "desc": "حداقل یک سرور ساخته است", "from": "#43e97b", "to": "#38f9d7"},
-    "moderator": {"label": "مدیر صحنه", "desc": "مدیر دست‌کم یک سرور است", "from": "#fa709a", "to": "#fee140"},
-    "gamer": {"label": "گیمر", "desc": "بخشی از دنیای گیمینگ FUSE", "from": "#7c5cff", "to": "#38bdf8"},
-}
 
 
 def _badges_for(user):
@@ -593,7 +622,10 @@ def api_send_message(request, conversation_id):
         attach_data = str(attachment.get("data", ""))
         attach_name = str(attachment.get("name", "")).strip()[:120]
         if not _attachment_valid(attach_kind, attach_data): return _json_error("invalid_attachment")
-    if not content and not attach_data: return _json_error("empty_message")
+    extra = _clean_extra(data)
+    if extra is None: return _json_error("invalid_extra")
+    if extra.get("type") == "music" and attach_kind != "audio": return _json_error("invalid_attachment")
+    if not content and not attach_data and not extra: return _json_error("empty_message")
     reply_to = None
     reply_id = (data or {}).get("reply_to")
     if reply_id:
@@ -601,7 +633,8 @@ def api_send_message(request, conversation_id):
         if not reply_to: return _json_error("reply_not_found", 404)
     m = Message.objects.create(conversation=c, sender=request.user, content=content,
                                reply_to=reply_to, attachment_data=attach_data,
-                               attachment_kind=attach_kind, attachment_name=attach_name)
+                               attachment_kind=attach_kind, attachment_name=attach_name,
+                               extra_data=extra)
     Conversation.objects.filter(pk=c.pk).update(updated_at=timezone.now())
     return JsonResponse({"message": _message_dict(m, request)}, status=201)
 
@@ -638,9 +671,58 @@ def _server_admin(user, server):
     return member.role in ("owner", "admin") or role_admin, member
 
 
+def _server_can(user, server, perm=None):
+    """Granular permission check: owner/legacy-admin pass everything; otherwise
+    role.is_admin or a specific role permission flag (manage_channels, manage_roles,
+    manage_members, manage_stage, post_news, manage_reactions)."""
+    allowed, member = _server_admin(user, server)
+    if allowed:
+        return True, member
+    role = member.role_ref if member else None
+    if role and perm and (role.perms or {}).get(perm):
+        return True, member
+    return False, member
+
+
+def _role_has_perm(role, perm):
+    return bool(role and (role.is_admin or (role.perms or {}).get(perm)))
+
+
+def _clean_perms(value):
+    if not isinstance(value, dict):
+        return None
+    out = {}
+    for key, val in value.items():
+        if key in ROLE_PERMS and isinstance(val, bool):
+            out[key] = val
+    return out
+
+
+def _member_can_view_channel(channel, member):
+    if member is None:
+        return False
+    if member.role in ("owner", "admin") or _role_has_perm(member.role_ref, "manage_channels"):
+        return True
+    override = (channel.perm_overrides or {}).get(str(member.role_ref_id)) if member.role_ref_id else None
+    if override and override.get("view") is False:
+        return False
+    return True
+
+
+def _member_can_send_channel(channel, member):
+    if member is None:
+        return False
+    if member.role in ("owner", "admin") or _role_has_perm(member.role_ref, "manage_channels"):
+        return True
+    override = (channel.perm_overrides or {}).get(str(member.role_ref_id)) if member.role_ref_id else None
+    if override and override.get("send") is False:
+        return False
+    return True
+
+
 def _role_payload(role):
     return {"id": role.pk, "name": role.name, "color": role.color,
-            "is_admin": role.is_admin, "position": role.position}
+            "is_admin": role.is_admin, "perms": role.perms or {}, "position": role.position}
 
 
 @login_required(login_url="/")
@@ -671,13 +753,32 @@ def api_servers(request):
                 "is_admin": membership.role in ("owner", "admin") or role_admin,
                 "online": online})
         members.sort(key=lambda m: (not m["online"], 0 if m["role"] == "owner" else (1 if m["is_admin"] else 2), m["display_name"].lower()))
+        my_membership = next((mm for mm in memberships if mm.user_id == request.user.id), None)
+        can_manage_channels = my_membership is not None and (my_membership.role in ("owner", "admin") or _role_has_perm(my_membership.role_ref, "manage_channels"))
+        channels = []
+        for channel in server.channels.all():
+            if not can_manage_channels and not _member_can_view_channel(channel, my_membership):
+                continue
+            channels.append({"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind,
+                             "group_id": channel.group_id, "position": channel.position,
+                             "perm_overrides": channel.perm_overrides or {}})
+        bans = []
+        if my_membership is not None and (my_membership.role == "owner" or _role_has_perm(my_membership.role_ref, "manage_members")):
+            bans = [{"id": ban.pk, "user_id": ban.user_id, "username": ban.user.get_username(),
+                     "reason": ban.reason, "created_at": ban.created_at.isoformat()} for ban in server.bans.select_related("user")]
+        my_perms = {"manage_channels": False, "manage_roles": False, "manage_members": False,
+                    "manage_stage": False, "post_news": False, "manage_reactions": False}
+        if my_membership is not None:
+            for perm in my_perms:
+                allowed, _ = _server_can(request.user, server, perm)
+                my_perms[perm] = allowed
         servers.append({"id": server.pk, "name": server.name, "description": server.description,
             "member_count": len(memberships), "online_count": online_count, "is_owner": server.owner_id == request.user.id,
             "invite_code": server.invite_code, "image_data": server.image_data, "members": members,
+            "allowed_reactions": server.allowed_reactions or [], "bans": bans, "my_perms": my_perms,
             "roles": [_role_payload(role) for role in server.roles.all()],
             "groups": [{"id": group.pk, "name": group.name, "position": group.position} for group in server.channel_groups.all()],
-            "channels": [{"id": channel.pk, "name": channel.name, "topic": channel.topic, "kind": channel.kind,
-                          "group_id": channel.group_id, "position": channel.position} for channel in server.channels.all()]})
+            "channels": channels})
     return JsonResponse({"servers": servers})
 
 
@@ -736,6 +837,8 @@ def api_server_join(request):
     code = str((data or {}).get("invite_code", "")).strip()
     server = Server.objects.filter(invite_code=code).first()
     if not server: return _json_error("invite_not_found", 404)
+    if ServerBan.objects.filter(server=server, user=request.user).exists():
+        return _json_error("banned_from_server", 403)
     ServerMember.objects.get_or_create(server=server, user=request.user)
     return JsonResponse({"id": server.pk, "name": server.name})
 
@@ -745,7 +848,7 @@ def api_server_join(request):
 def api_channel_create(request, server_id):
     server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
     if not server: return _json_error("server_not_found", 404)
-    is_admin, _membership = _server_admin(request.user, server)
+    is_admin, _membership = _server_can(request.user, server, "manage_channels")
     if not is_admin:
         return _json_error("permission_denied", 403)
     data = _body(request)
@@ -771,7 +874,7 @@ def api_channel_create(request, server_id):
 def api_channel_update(request, server_id, channel_id):
     server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
     if not server: return _json_error("server_not_found", 404)
-    is_admin, _membership = _server_admin(request.user, server)
+    is_admin, _membership = _server_can(request.user, server, "manage_channels")
     if not is_admin:
         return _json_error("permission_denied", 403)
     channel = Channel.objects.filter(pk=channel_id, server=server).first()
@@ -792,6 +895,21 @@ def api_channel_update(request, server_id, channel_id):
         kind = str(data["kind"]).lower()
         if kind not in TOPIC_KINDS: return _json_error("invalid_topic_kind")
         channel.kind = kind
+    if "perm_overrides" in data:
+        raw = data["perm_overrides"]
+        if not isinstance(raw, dict): return _json_error("invalid_override")
+        role_ids = {str(role.pk) for role in server.roles.all()}
+        clean = {}
+        for role_key, value in raw.items():
+            if str(role_key) not in role_ids: return _json_error("invalid_override")
+            if not isinstance(value, dict): return _json_error("invalid_override")
+            entry = {}
+            if "view" in value and not isinstance(value["view"], bool): return _json_error("invalid_override")
+            if "send" in value and not isinstance(value["send"], bool): return _json_error("invalid_override")
+            if "view" in value: entry["view"] = value["view"]
+            if "send" in value: entry["send"] = value["send"]
+            if entry: clean[str(role_key)] = entry
+        channel.perm_overrides = clean
     if "group_id" in data:
         group_id = data["group_id"]
         if group_id in (None, "", 0):
@@ -804,7 +922,8 @@ def api_channel_update(request, server_id, channel_id):
         channel.position = max(0, int(data["position"] or 0))
     channel.save()
     return JsonResponse({"ok": True, "channel": {"id": channel.pk, "name": channel.name, "topic": channel.topic,
-                                                  "kind": channel.kind, "group_id": channel.group_id, "position": channel.position}})
+                                                  "kind": channel.kind, "group_id": channel.group_id, "position": channel.position,
+                                                  "perm_overrides": channel.perm_overrides or {}}})
 
 
 @login_required(login_url="/")
@@ -812,7 +931,7 @@ def api_channel_update(request, server_id, channel_id):
 def api_server_groups(request, server_id):
     server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
     if not server: return _json_error("server_not_found", 404)
-    is_admin, _membership = _server_admin(request.user, server)
+    is_admin, _membership = _server_can(request.user, server, "manage_channels")
     if not is_admin:
         return _json_error("permission_denied", 403)
     data = _body(request)
@@ -830,7 +949,7 @@ def api_server_groups(request, server_id):
 def api_server_group_action(request, server_id, group_id):
     server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
     if not server: return _json_error("server_not_found", 404)
-    is_admin, _membership = _server_admin(request.user, server)
+    is_admin, _membership = _server_can(request.user, server, "manage_channels")
     if not is_admin:
         return _json_error("permission_denied", 403)
     group = ChannelGroup.objects.filter(pk=group_id, server=server).first()
@@ -865,24 +984,67 @@ def _member_channel(user, channel_id):
     return Channel.objects.filter(pk=channel_id, server__memberships__user=user).first()
 
 
+def _stage_payload(channel, request):
+    server = channel.server
+    member = ServerMember.objects.filter(server=server, user=request.user).first()
+    speaker_ids = [int(pk) for pk in (channel.stage_speakers or [])]
+    hand_ids = [int(pk) for pk in (channel.stage_hands or [])]
+    muted_ids = [int(pk) for pk in (channel.stage_muted or [])]
+    speaker_users = {u.pk: u for u in get_user_model().objects.filter(pk__in=set(speaker_ids) | set(hand_ids))}
+    uid = request.user.id
+    can_manage = member is not None and (member.role in ("owner", "admin") or _role_has_perm(member.role_ref, "manage_stage"))
+    am_speaker = uid in speaker_ids
+    camera_user = None
+    if channel.stage_camera_user and channel.stage_camera_user in speaker_users:
+        cam = speaker_users[channel.stage_camera_user]
+        profile = UserSettings.objects.filter(user=cam).first()
+        camera_user = {"id": cam.pk, "username": cam.get_username(),
+                       "display_name": (profile.display_name if profile and profile.display_name else cam.get_username())}
+    speakers = []
+    for pk in speaker_ids:
+        if pk not in speaker_users:
+            continue
+        payload = _public_user_payload(speaker_users[pk])
+        payload["muted"] = pk in muted_ids
+        speakers.append(payload)
+    hands = [_public_user_payload(speaker_users[pk]) for pk in hand_ids if pk in speaker_users]
+    return {"speakers": speakers,
+            "hands": hands,
+            "am_on_stage": am_speaker,
+            "am_muted": uid in muted_ids,
+            "chat_locked": bool(channel.stage_chat_locked),
+            "camera_user": camera_user,
+            "frame": None,
+            "my_hand": uid in hand_ids,
+            "can_join": can_manage,
+            "can_manage": can_manage,
+            "can_speak_text": can_manage or (am_speaker and uid not in muted_ids and not channel.stage_chat_locked)}
+
+
+def _latest_stage_frame(channel):
+    latest = channel.stage_chunks.filter(kind="frame").order_by("-id").first()
+    if not latest:
+        return None
+    return {"user_id": latest.user_id, "data": latest.data}
+
+
 @login_required(login_url="/")
 @require_GET
 def api_channel_messages(request, channel_id):
     channel = _member_channel(request.user, channel_id)
     if not channel: return _json_error("channel_not_found", 404)
+    member = ServerMember.objects.filter(server=channel.server, user=request.user).first()
+    if not _member_can_view_channel(channel, member):
+        return _json_error("topic_no_access", 403)
+    try: stream_after = int(request.GET.get("stream_after", "0"))
+    except ValueError: stream_after = 0
     items = channel.messages.select_related("sender", "reply_to__sender").order_by("-created_at", "-id")[:60]
-    now = timezone.now()
-    speaker_ids = [int(pk) for pk in (channel.stage_speakers or [])]
-    hand_ids = [int(pk) for pk in (channel.stage_hands or [])]
     stage = None
     if channel.kind == "stage":
-        speaker_users = {u.pk: u for u in get_user_model().objects.filter(pk__in=speaker_ids)}
-        hand_users = {u.pk: u for u in get_user_model().objects.filter(pk__in=hand_ids)}
-        stage = {"speakers": [_public_user_payload(speaker_users[pk]) for pk in speaker_ids if pk in speaker_users],
-                 "hands": [_public_user_payload(hand_users[pk]) for pk in hand_ids if pk in hand_users],
-                 "am_on_stage": request.user.id in speaker_ids,
-                 "my_hand": request.user.id in hand_ids,
-                 "can_join": bool(_server_admin(request.user, channel.server)[0])}
+        stage = _stage_payload(channel, request)
+        chunks = channel.stage_chunks.filter(kind="audio", id__gt=stream_after).order_by("-id")[:6]
+        stage["stream"] = [{"seq": chunk.pk, "user_id": chunk.user_id, "data": chunk.data} for chunk in reversed(chunks)]
+        stage["frame"] = _latest_stage_frame(channel)
     return JsonResponse({"messages": [_message_dict(m, request) for m in reversed(list(items))], "stage": stage})
 
 
@@ -893,35 +1055,135 @@ def api_channel_stage(request, channel_id):
     if not channel or channel.kind != "stage": return _json_error("channel_not_found", 404)
     data = _body(request) or {}
     action = str(data.get("action", ""))
-    is_admin, _membership = _server_admin(request.user, channel.server)
+    can_manage, _membership = _server_can(request.user, channel.server, "manage_stage")
     speakers = [int(pk) for pk in (channel.stage_speakers or [])]
     hands = [int(pk) for pk in (channel.stage_hands or [])]
+    muted = [int(pk) for pk in (channel.stage_muted or [])]
     uid = request.user.id
     if action == "join":
-        if not is_admin: return _json_error("stage_speakers_admin_only", 403)
+        if not can_manage: return _json_error("stage_speakers_admin_only", 403)
         if uid not in speakers: speakers.append(uid)
         hands = [pk for pk in hands if pk != uid]
+        muted = [pk for pk in muted if pk != uid]
     elif action == "leave":
         speakers = [pk for pk in speakers if pk != uid]
+        if channel.stage_camera_user == uid:
+            channel.stage_camera_user = None
     elif action == "hand_up":
         if uid not in hands: hands.append(uid)
     elif action == "hand_down":
         hands = [pk for pk in hands if pk != uid]
     elif action == "invite_speaker":
-        if not is_admin: return _json_error("permission_denied", 403)
+        if not can_manage: return _json_error("permission_denied", 403)
         target = int(data.get("user_id", 0) or 0)
         if target and target not in speakers: speakers.append(target)
         hands = [pk for pk in hands if pk != target]
+        muted = [pk for pk in muted if pk != target]
     elif action == "remove_speaker":
-        if not is_admin: return _json_error("permission_denied", 403)
+        if not can_manage: return _json_error("permission_denied", 403)
         target = int(data.get("user_id", 0) or 0)
         speakers = [pk for pk in speakers if pk != target]
+        if channel.stage_camera_user == target:
+            channel.stage_camera_user = None
+    elif action == "mute":
+        if not can_manage: return _json_error("permission_denied", 403)
+        target = int(data.get("user_id", 0) or 0)
+        if target and target not in muted: muted.append(target)
+    elif action == "unmute":
+        if not can_manage: return _json_error("permission_denied", 403)
+        target = int(data.get("user_id", 0) or 0)
+        muted = [pk for pk in muted if pk != target]
+    elif action == "lock_chat":
+        if not can_manage: return _json_error("permission_denied", 403)
+        channel.stage_chat_locked = True
+    elif action == "unlock_chat":
+        if not can_manage: return _json_error("permission_denied", 403)
+        channel.stage_chat_locked = False
+    elif action == "camera_on":
+        if uid not in speakers: return _json_error("permission_denied", 403)
+        channel.stage_camera_user = uid
+    elif action == "camera_off":
+        if not can_manage and channel.stage_camera_user != uid: return _json_error("permission_denied", 403)
+        channel.stage_camera_user = None
     else:
         return _json_error("invalid_stage_action")
     channel.stage_speakers = speakers
     channel.stage_hands = hands
-    channel.save(update_fields=["stage_speakers", "stage_hands"])
+    channel.stage_muted = muted
+    channel.save(update_fields=["stage_speakers", "stage_hands", "stage_muted",
+                                "stage_chat_locked", "stage_camera_user"])
     return JsonResponse({"ok": True})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_channel_stage_stream(request, channel_id):
+    """Stage live-audio chunks: speakers push ~2s webm chunks, listeners pull by seq."""
+    channel = _member_channel(request.user, channel_id)
+    if not channel or channel.kind != "stage": return _json_error("channel_not_found", 404)
+    data = _body(request) or {}
+    kind = str(data.get("kind", "audio")).lower()
+    payload = str(data.get("data", ""))
+    uid = request.user.id
+    speakers = [int(pk) for pk in (channel.stage_speakers or [])]
+    muted = [int(pk) for pk in (channel.stage_muted or [])]
+    if kind == "audio":
+        if uid not in speakers or uid in muted: return _json_error("permission_denied", 403)
+        if not re.fullmatch(r"data:audio/(?:webm|ogg|mpeg|mp4|wav|x-wav);base64,[A-Za-z0-9+/]+={0,2}", payload) or len(payload) > 220000:
+            return _json_error("invalid_attachment")
+    elif kind == "frame":
+        if channel.stage_camera_user != uid: return _json_error("permission_denied", 403)
+        if not re.fullmatch(r"data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}", payload) or len(payload) > 160000:
+            return _json_error("invalid_attachment")
+    else:
+        return _json_error("invalid_stage_action")
+    chunk = StageChunk.objects.create(channel=channel, user=request.user, kind=kind, data=payload)
+    keep = list(channel.stage_chunks.filter(kind=kind).order_by("-id")[:24])
+    channel.stage_chunks.exclude(pk__in=[k.pk for k in keep]).filter(kind=kind).delete()
+    return JsonResponse({"ok": True, "seq": chunk.pk})
+
+
+def _clean_extra(data, is_admin=False):
+    """Validate rich-content payloads (poll / raffle / location / music)."""
+    extra = (data or {}).get("extra")
+    if extra in (None, {}, ""):
+        return {}
+    if not isinstance(extra, dict):
+        return None
+    kind = str(extra.get("type", ""))
+    if kind == "poll":
+        question = str(extra.get("question", "")).strip()[:180]
+        options = [str(o).strip()[:80] for o in (extra.get("options") or []) if str(o).strip()][:10]
+        if not question or len(options) < 2:
+            return None
+        return {"type": "poll", "question": question, "options": options}
+    if kind == "raffle":
+        prize = str(extra.get("prize", "")).strip()[:140]
+        winners = extra.get("winners_count", 1)
+        try:
+            winners = max(1, min(10, int(winners)))
+        except (TypeError, ValueError):
+            return None
+        if not prize:
+            return None
+        return {"type": "raffle", "prize": prize, "winners_count": winners}
+    if kind == "location":
+        try:
+            lat = round(float(extra.get("lat")), 6)
+            lng = round(float(extra.get("lng")), 6)
+        except (TypeError, ValueError):
+            return None
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            return None
+        label = str(extra.get("label", "")).strip()[:120]
+        return {"type": "location", "lat": lat, "lng": lng, "label": label}
+    if kind == "music":
+        title = str(extra.get("title", "")).strip()[:120]
+        artist = str(extra.get("artist", "")).strip()[:120]
+        if not title:
+            return None
+        return {"type": "music", "title": title, "artist": artist}
+    return None
 
 
 @login_required(login_url="/")
@@ -929,9 +1191,21 @@ def api_channel_stage(request, channel_id):
 def api_channel_send(request, channel_id):
     channel = _member_channel(request.user, channel_id)
     if not channel: return _json_error("channel_not_found", 404)
-    if channel.kind in ("news", "stage"):
-        is_admin, _membership = _server_admin(request.user, channel.server)
-        if not is_admin: return _json_error("topic_post_restricted", 403)
+    member = ServerMember.objects.filter(server=channel.server, user=request.user).first()
+    if channel.kind == "news":
+        allowed, _m = _server_can(request.user, channel.server, "post_news")
+        if not allowed or not _member_can_send_channel(channel, member):
+            return _json_error("topic_post_restricted", 403)
+    elif channel.kind == "stage":
+        can_manage, _m = _server_can(request.user, channel.server, "manage_stage")
+        speakers = [int(pk) for pk in (channel.stage_speakers or [])]
+        muted = [int(pk) for pk in (channel.stage_muted or [])]
+        speaker_ok = request.user.id in speakers and request.user.id not in muted and not channel.stage_chat_locked
+        if not (can_manage or speaker_ok) or not _member_can_send_channel(channel, member):
+            return _json_error("topic_post_restricted", 403)
+    else:
+        if not _member_can_send_channel(channel, member):
+            return _json_error("topic_post_restricted", 403)
     data = _body(request)
     content = str((data or {}).get("content", "")).strip()
     if len(content) > 4000: return _json_error("message_too_long")
@@ -942,7 +1216,11 @@ def api_channel_send(request, channel_id):
         attach_data = str(attachment.get("data", ""))
         attach_name = str(attachment.get("name", "")).strip()[:120]
         if not _attachment_valid(attach_kind, attach_data): return _json_error("invalid_attachment")
-    if not content and not attach_data: return _json_error("empty_message")
+    extra = _clean_extra(data)
+    if extra is None: return _json_error("invalid_extra")
+    if not content and not attach_data and not extra: return _json_error("empty_message")
+    if extra.get("type") == "music" and attach_kind != "audio":
+        return _json_error("invalid_attachment")
     reply_to = None
     reply_id = (data or {}).get("reply_to")
     if reply_id:
@@ -950,7 +1228,8 @@ def api_channel_send(request, channel_id):
         if not reply_to: return _json_error("reply_not_found", 404)
     m = ChannelMessage.objects.create(channel=channel, sender=request.user, content=content,
                                       reply_to=reply_to, attachment_data=attach_data,
-                                      attachment_kind=attach_kind, attachment_name=attach_name)
+                                      attachment_kind=attach_kind, attachment_name=attach_name,
+                                      extra_data=extra)
     return JsonResponse({"message": _message_dict(m, request)}, status=201)
 
 
@@ -978,6 +1257,10 @@ def _toggle_reaction(request, message):
     data = _body(request)
     emoji = str((data or {}).get("emoji", "")).strip()
     if not emoji or len(emoji) > 16: return _json_error("invalid_emoji")
+    if isinstance(message, ChannelMessage):
+        allowed = message.channel.server.allowed_reactions or []
+        if allowed and emoji not in allowed:
+            return _json_error("reaction_not_allowed", 403)
     field = "channel_message" if isinstance(message, ChannelMessage) else "message"
     existing = Reaction.objects.filter(**{field: message, "user": request.user, "emoji": emoji}).first()
     if existing:
@@ -985,6 +1268,112 @@ def _toggle_reaction(request, message):
     else:
         Reaction.objects.create(**{field: message, "user": request.user, "emoji": emoji})
     return JsonResponse({"ok": True, "reactions": _reaction_summary(message, request.user.id)})
+
+
+def _vote_payload(m, request):
+    return JsonResponse({"ok": True, "extra": _extra_payload(m, request.user.id)})
+
+
+def _do_vote(request, m):
+    data = _body(request) or {}
+    extra = m.extra_data if isinstance(m.extra_data, dict) else {}
+    field = "channel_message" if isinstance(m, ChannelMessage) else "message"
+    if extra.get("type") == "poll":
+        options = extra.get("options") or []
+        try:
+            choice = int(data.get("choice", -1))
+        except (TypeError, ValueError):
+            return _json_error("invalid_request")
+        if not 0 <= choice < len(options): return _json_error("invalid_request")
+        existing = PollVote.objects.filter(**{field: m, "user": request.user}).first()
+        if existing and existing.choice == choice:
+            existing.delete()
+        elif existing:
+            existing.choice = choice
+            existing.save(update_fields=["choice"])
+        else:
+            PollVote.objects.create(**{field: m, "user": request.user, "choice": choice})
+        return _vote_payload(m, request)
+    if extra.get("type") == "raffle":
+        existing = PollVote.objects.filter(**{field: m, "user": request.user}).first()
+        if existing:
+            existing.delete()
+        else:
+            PollVote.objects.create(**{field: m, "user": request.user, "choice": 0})
+        return _vote_payload(m, request)
+    return _json_error("invalid_request")
+
+
+def _do_draw(request, m):
+    extra = m.extra_data if isinstance(m.extra_data, dict) else {}
+    if extra.get("type") != "raffle": return _json_error("invalid_request")
+    if m.extra_data.get("winners"): return _json_error("raffle_already_drawn", 409)
+    can_manage = False
+    if isinstance(m, ChannelMessage):
+        can_manage = m.sender_id == request.user.id or _server_can(request.user, m.channel.server, "manage_members")[0]
+    else:
+        can_manage = m.sender_id == request.user.id
+    if not can_manage: return _json_error("permission_denied", 403)
+    field = "channel_message" if isinstance(m, ChannelMessage) else "message"
+    entries = list(PollVote.objects.filter(**{field: m}).select_related("user"))
+    if len(entries) < 1: return _json_error("raffle_no_entries", 409)
+    count = max(1, min(int(extra.get("winners_count", 1)), len(entries)))
+    winners = random.sample(entries, count)
+    User = get_user_model()
+    users = {u.pk: u for u in User.objects.filter(pk__in=[w.user_id for w in winners])}
+    payload = []
+    for w in winners:
+        u = users.get(w.user_id)
+        if not u: continue
+        profile = UserSettings.objects.filter(user=u).first()
+        payload.append({"id": u.pk, "username": u.get_username(),
+                        "display_name": (profile.display_name if profile and profile.display_name else u.get_username()),
+                        "avatar_data": profile.avatar_data if profile else ""})
+    m.extra_data = {**extra, "winners": payload, "drawn_at": timezone.now().isoformat()}
+    m.save(update_fields=["extra_data"])
+    return _vote_payload(m, request)
+
+
+@login_required(login_url="/")
+@require_POST
+def api_channel_message_vote(request, channel_id, message_id):
+    channel = _member_channel(request.user, channel_id)
+    if not channel: return _json_error("channel_not_found", 404)
+    member = ServerMember.objects.filter(server=channel.server, user=request.user).first()
+    if not _member_can_view_channel(channel, member): return _json_error("topic_no_access", 403)
+    m = ChannelMessage.objects.filter(pk=message_id, channel=channel).first()
+    if not m: return _json_error("message_not_found", 404)
+    return _do_vote(request, m)
+
+
+@login_required(login_url="/")
+@require_POST
+def api_channel_message_draw(request, channel_id, message_id):
+    channel = _member_channel(request.user, channel_id)
+    if not channel: return _json_error("channel_not_found", 404)
+    m = ChannelMessage.objects.filter(pk=message_id, channel=channel).first()
+    if not m: return _json_error("message_not_found", 404)
+    return _do_draw(request, m)
+
+
+@login_required(login_url="/")
+@require_POST
+def api_message_vote(request, conversation_id, message_id):
+    conversation = _member_conversation(request.user, conversation_id)
+    if not conversation: return _json_error("conversation_not_found", 404)
+    m = Message.objects.filter(pk=message_id, conversation=conversation).first()
+    if not m: return _json_error("message_not_found", 404)
+    return _do_vote(request, m)
+
+
+@login_required(login_url="/")
+@require_POST
+def api_message_draw(request, conversation_id, message_id):
+    conversation = _member_conversation(request.user, conversation_id)
+    if not conversation: return _json_error("conversation_not_found", 404)
+    m = Message.objects.filter(pk=message_id, conversation=conversation).first()
+    if not m: return _json_error("message_not_found", 404)
+    return _do_draw(request, m)
 
 
 @login_required(login_url="/")
@@ -1014,7 +1403,8 @@ def api_server_roles(request, server_id):
     if not server: return _json_error("server_not_found", 404)
     if request.method == "GET":
         return JsonResponse({"roles": [_role_payload(role) for role in server.roles.all()]})
-    if not server.owner_id == request.user.id:
+    allowed, _membership = _server_can(request.user, server, "manage_roles")
+    if not allowed:
         return _json_error("permission_denied", 403)
     data = _body(request)
     if data is None: return _json_error("invalid_request")
@@ -1023,17 +1413,22 @@ def api_server_roles(request, server_id):
     color = str(data.get("color", "#7c5cff")).strip()
     if not HEX_COLOR.fullmatch(color): return _json_error("invalid_role_color")
     is_admin = bool(data.get("is_admin", False))
+    perms = _clean_perms(data.get("perms"))
+    if data.get("perms") is not None and perms is None: return _json_error("invalid_setting")
     if Role.objects.filter(server=server, name__iexact=name).exists(): return _json_error("role_name_taken", 409)
     position = int(data.get("position", 0) or 0)
-    role = Role.objects.create(server=server, name=name, color=color, is_admin=is_admin, position=position)
+    role = Role.objects.create(server=server, name=name, color=color, is_admin=is_admin, perms=perms or {}, position=position)
     return JsonResponse({"role": _role_payload(role)}, status=201)
 
 
 @login_required(login_url="/")
 @require_http_methods(["PATCH", "DELETE"])
 def api_server_role_action(request, server_id, role_id):
-    server = Server.objects.filter(pk=server_id, owner=request.user).first()
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
     if not server: return _json_error("server_not_found", 404)
+    allowed, _membership = _server_can(request.user, server, "manage_roles")
+    if not allowed:
+        return _json_error("permission_denied", 403)
     role = Role.objects.filter(pk=role_id, server=server).first()
     if not role: return _json_error("role_not_found", 404)
     if request.method == "DELETE":
@@ -1052,6 +1447,10 @@ def api_server_role_action(request, server_id, role_id):
     if "is_admin" in data:
         if not isinstance(data["is_admin"], bool): return _json_error("invalid_setting")
         role.is_admin = data["is_admin"]
+    if "perms" in data:
+        perms = _clean_perms(data["perms"])
+        if perms is None: return _json_error("invalid_setting")
+        role.perms = perms
     if "position" in data:
         role.position = max(0, int(data["position"] or 0))
     role.save()
@@ -1061,8 +1460,10 @@ def api_server_role_action(request, server_id, role_id):
 @login_required(login_url="/")
 @require_http_methods(["PATCH"])
 def api_server_member_role(request, server_id, member_id):
-    server = Server.objects.filter(pk=server_id, owner=request.user).first()
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
     if not server: return _json_error("server_not_found", 404)
+    allowed, _actor = _server_can(request.user, server, "manage_members")
+    if not allowed: return _json_error("permission_denied", 403)
     membership = ServerMember.objects.filter(pk=member_id, server=server).first()
     if not membership: return _json_error("member_not_found", 404)
     if membership.user_id == server.owner_id: return _json_error("owner_role_locked", 403)
@@ -1077,6 +1478,104 @@ def api_server_member_role(request, server_id, member_id):
     membership.role_ref = role
     membership.save(update_fields=["role_ref"])
     return JsonResponse({"ok": True, "role_id": role.pk, "role": _role_payload(role)})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_server_member_kick(request, server_id, member_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    allowed, _actor = _server_can(request.user, server, "manage_members")
+    if not allowed: return _json_error("permission_denied", 403)
+    membership = ServerMember.objects.filter(pk=member_id, server=server).first()
+    if not membership: return _json_error("member_not_found", 404)
+    if membership.user_id == server.owner_id or membership.user_id == request.user.id:
+        return _json_error("permission_denied", 403)
+    membership.delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_server_member_ban(request, server_id, member_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    allowed, _actor = _server_can(request.user, server, "manage_members")
+    if not allowed: return _json_error("permission_denied", 403)
+    membership = ServerMember.objects.select_related("user").filter(pk=member_id, server=server).first()
+    if not membership: return _json_error("member_not_found", 404)
+    if membership.user_id == server.owner_id or membership.user_id == request.user.id:
+        return _json_error("permission_denied", 403)
+    data = _body(request) or {}
+    reason = str(data.get("reason", "")).strip()[:180]
+    ban, _created = ServerBan.objects.get_or_create(server=server, user=membership.user,
+                                                   defaults={"reason": reason})
+    membership.delete()
+    return JsonResponse({"ok": True, "ban_id": ban.pk})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_server_unban(request, server_id, ban_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    allowed, _actor = _server_can(request.user, server, "manage_members")
+    if not allowed: return _json_error("permission_denied", 403)
+    deleted, _ = ServerBan.objects.filter(pk=ban_id, server=server).delete()
+    if not deleted: return _json_error("ban_not_found", 404)
+    return JsonResponse({"ok": True})
+
+
+@login_required(login_url="/")
+@require_http_methods(["PATCH"])
+def api_server_reactions(request, server_id):
+    server = Server.objects.filter(pk=server_id, memberships__user=request.user).first()
+    if not server: return _json_error("server_not_found", 404)
+    allowed, _membership = _server_can(request.user, server, "manage_reactions")
+    if not allowed: return _json_error("permission_denied", 403)
+    data = _body(request) or {}
+    reactions = data.get("allowed", [])
+    if not isinstance(reactions, list) or len(reactions) > 40:
+        return _json_error("invalid_setting")
+    cleaned = []
+    for emoji in reactions:
+        emoji = str(emoji).strip()
+        if not emoji or len(emoji) > 16: return _json_error("invalid_setting")
+        if emoji not in cleaned: cleaned.append(emoji)
+    server.allowed_reactions = cleaned
+    server.save(update_fields=["allowed_reactions"])
+    return JsonResponse({"ok": True, "allowed_reactions": cleaned})
+
+
+WALLET_TOPUPS = (50000, 100000, 250000, 500000, 1000000)
+
+
+@login_required(login_url="/")
+@require_GET
+def api_wallet(request):
+    profile, _ = UserSettings.objects.get_or_create(user=request.user)
+    rows = WalletTransaction.objects.filter(user=request.user)[:30]
+    return JsonResponse({"balance": profile.wallet_balance,
+                         "transactions": [{"id": row.pk, "amount": row.amount, "kind": row.kind,
+                                           "note": row.note, "created_at": row.created_at.isoformat()} for row in rows]})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_wallet_topup(request):
+    data = _body(request) or {}
+    try:
+        amount = int(data.get("amount", 0))
+    except (TypeError, ValueError):
+        return _json_error("invalid_request")
+    if amount not in WALLET_TOPUPS:
+        return _json_error("invalid_request")
+    with transaction.atomic():
+        profile, _ = UserSettings.objects.select_for_update().get_or_create(user=request.user)
+        profile.wallet_balance += amount
+        profile.save(update_fields=["wallet_balance"])
+        WalletTransaction.objects.create(user=request.user, amount=amount, kind="topup", note="شارژ کیف پول")
+    return JsonResponse({"ok": True, "balance": profile.wallet_balance})
 
 
 @login_required(login_url="/")
@@ -1108,7 +1607,8 @@ def api_user_profile(request, user_id):
     if not user: return _json_error("user_not_found", 404)
     profile, _ = UserSettings.objects.get_or_create(user=user)
     online = bool(profile.show_online_status) if user.pk != request.user.pk else True
-    return JsonResponse({"profile": {**_public_user_payload(user), "online": online, "badges": _badges_for(user)}})
+    return JsonResponse({"profile": {**_public_user_payload(user), "online": online, "badges": _badges_for(user),
+                                     "badge_catalog": BADGE_CATALOG}})
 
 
 @login_required(login_url="/")
@@ -1122,7 +1622,9 @@ def api_profile(request):
             "show_online_status": profile.show_online_status,
             "auth_provider": "google" if GoogleIdentity.objects.filter(user=request.user).exists() else "password",
             "email_activated": (GoogleIdentity.objects.filter(user=request.user).values_list("email_activated", flat=True).first() if GoogleIdentity.objects.filter(user=request.user).exists() else True),
-            "badges": _badges_for(request.user)}})
+            "badges": _badges_for(request.user),
+            "badge_catalog": BADGE_CATALOG,
+            "wallet_balance": profile.wallet_balance}})
     data = _body(request)
     if data is None: return _json_error("invalid_request")
     if "username" in data:
