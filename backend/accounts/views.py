@@ -46,7 +46,8 @@ def messenger_home(request):
     from django.shortcuts import render
     if GoogleIdentity.objects.filter(user=request.user, profile_complete=False).exists():
         return HttpResponseRedirect("/?auth=google_profile")
-    return render(request, "messenger.html")
+    profile, _ = UserSettings.objects.get_or_create(user=request.user)
+    return render(request, "messenger.html", {"initial_profile": profile})
 
 
 def _json_error(message, status=400):
