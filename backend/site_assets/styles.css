@@ -76,3 +76,17 @@ body[dir="rtl"] .ticker-track{font-family:"Vazirmatn",sans-serif;letter-spacing:
 .auth-step-field .field-hint{font-size:10px;line-height:1.8;color:#8993ab}
 #forgotPassword{text-align:start;margin:5px 0 12px}
 #forgotPasswordButton{padding:0;color:var(--accent,#9b8cff);font-size:11px}
+
+/* Dedicated, full-screen FUSE account page */
+.auth-overlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:clamp(20px,5vh,56px) 20px;background:radial-gradient(ellipse at 50% 0%,#211b43 0%,#101020 45%,#080811 100%);backdrop-filter:none;overflow-y:auto}
+.auth-overlay.open{display:flex;animation:authPageIn .2s ease}
+@keyframes authPageIn{from{opacity:0}to{opacity:1}}
+.auth-modal{width:min(100%,480px);position:relative;border:1px solid #ffffff20;border-radius:22px;padding:clamp(26px,4vw,40px);background:linear-gradient(155deg,#19172b 0%,#10101c 58%,#0d0d18 100%);box-shadow:0 24px 90px #0008;animation:none}
+.auth-brand{margin:0 auto 30px}
+.auth-modal h2{font-size:clamp(27px,4vw,32px)}
+.auth-subtitle{font-size:13px;margin:0 0 25px}
+#emailForm label{font-size:12px}
+#emailForm input{height:48px;font-size:14px}
+.auth-submit{height:49px}
+.auth-feedback{font-size:11px}
+.auth-modal .auth-close{display:none!important}

@@ -5,6 +5,7 @@ from accounts import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("app/", views.messenger_home, name="messenger_home"),
+    path("auth/", views.home, name="auth_page"),
     path("health/", views.health, name="health"),
     path("auth/google/", views.google_login, name="google_login"),
     path("auth/google/callback/", views.google_callback, name="google_callback"),
