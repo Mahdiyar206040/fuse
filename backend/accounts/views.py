@@ -12,7 +12,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse, HttpResponseRedirect
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.core.validators import validate_email
 from django.core.mail import send_mail
 from django.core import signing
@@ -23,7 +23,7 @@ from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from google.auth.exceptions import GoogleAuthError
 
-from .models import GoogleIdentity, EmailVerificationChallenge
+from .models import GoogleIdentity, EmailVerificationChallenge, Server, ServerMember, UserSettings
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -547,9 +547,48 @@ def api_message_action(request, conversation_id, message_id):
 @require_GET
 def api_servers(request):
     qs = Server.objects.filter(memberships__user=request.user).prefetch_related("channels")
-    return JsonResponse({"servers": [{"id": s.pk, "name": s.name, "description": s.description,
-        "member_count": s.memberships.count(), "invite_code": s.invite_code, "image_data": s.image_data, "channels": [{"id": c.pk, "name": c.name, "topic": c.topic} for c in s.channels.all()]}
-        for s in qs]})
+    now = timezone.now()
+    servers = []
+    for server in qs:
+        memberships = list(server.memberships.select_related("user"))
+        members = []
+        for membership in memberships:
+            profile = UserSettings.objects.filter(user=membership.user).first()
+            online = bool(profile and profile.show_online_status and membership.last_seen_at and membership.last_seen_at >= now - timedelta(seconds=90))
+            if online:
+                members.append({"id": membership.user_id, "username": membership.user.get_username(),
+                    "display_name": (profile.display_name or membership.user.get_username()),
+                    "avatar_data": profile.avatar_data, "role": membership.role, "online": True})
+        servers.append({"id": server.pk, "name": server.name, "description": server.description,
+            "member_count": len(memberships), "online_count": len(members), "is_owner": server.owner_id == request.user.id,
+            "invite_code": server.invite_code, "image_data": server.image_data, "members": members,
+            "channels": [{"id": channel.pk, "name": channel.name, "topic": channel.topic} for channel in server.channels.all()]})
+    return JsonResponse({"servers": servers})
+
+
+@login_required(login_url="/")
+@require_POST
+def api_presence_heartbeat(request):
+    ServerMember.objects.filter(user=request.user).update(last_seen_at=timezone.now())
+    return JsonResponse({"ok": True})
+
+
+@login_required(login_url="/")
+@require_http_methods(["PATCH"])
+def api_server_update(request, server_id):
+    server = Server.objects.filter(pk=server_id, owner=request.user).first()
+    if not server:
+        return _json_error("server_not_found", 404)
+    data = _body(request) or {}
+    if "name" in data:
+        name = str(data["name"]).strip()
+        if not 2 <= len(name) <= 80:
+            return _json_error("invalid_server_name")
+        server.name = name
+    if "description" in data:
+        server.description = str(data["description"]).strip()[:240]
+    server.save(update_fields=["name", "description"])
+    return JsonResponse({"ok": True, "name": server.name, "description": server.description})
 
 
 @login_required(login_url="/")

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090a12"><title>FUSE — فضای ارتباطی تو</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'site/messenger.css' %}?v=20261226ui8">
+<link rel="stylesheet" href="{% static 'site/messenger.css' %}?v=20261226ui9">
 </head>
 <body>
 <div class="app-shell">
@@ -18,7 +18,17 @@
   <div class="rail-spacer"></div>
   <button class="avatar" data-view="settings" aria-label="پروفایل"><img id="railAvatarImage" alt="" src="{{ initial_profile.avatar_data }}" {% if not initial_profile.avatar_data %}hidden{% endif %}><span id="railAvatarFallback" {% if initial_profile.avatar_data %}hidden{% endif %}>{{ request.user.username|slice:":1"|upper }}</span></button>
  </aside>
- <aside class="server-sidebar" id="serverSidebar" hidden><header class="server-sidebar-head"><div><small>SERVER CHANNELS</small><b id="serverSidebarTitle">سرور</b></div><button id="serverSidebarCreateChannel" type="button" aria-label="ساخت کانال">＋</button></header><nav class="channel-list" id="channelList" aria-label="کانال‌های سرور"></nav></aside>
+ <aside class="server-sidebar" id="serverSidebar" hidden>
+  <section class="server-profile-panel"><div class="server-profile-cover"></div><div class="server-profile-main">
+   <div class="server-profile-avatar"><img id="serverProfileImage" alt="" hidden><span id="serverProfileFallback">S</span></div>
+   <div class="server-profile-title"><b id="serverProfileName">سرور</b><small id="serverProfileDescription">توضیحات سرور</small></div>
+   <div class="server-profile-stats"><span id="serverProfileCount">۰ عضو</span><span id="serverOnlineCount">۰ آنلاین</span></div>
+   <button id="serverOwnerSettings" class="server-owner-settings" type="button" hidden>⚙ تنظیمات سرور</button>
+  </div></section>
+  <header class="server-sidebar-head"><div><small>SERVER CHANNELS</small><b id="serverSidebarTitle">سرور</b></div><button id="serverSidebarCreateChannel" type="button" aria-label="ساخت کانال">＋</button></header>
+  <nav class="channel-list" id="channelList" aria-label="کانال‌های سرور"></nav>
+  <section class="server-online-section"><header><b>اعضای آنلاین</b><small>ONLINE</small></header><div id="serverOnlineMembers" class="server-online-members"></div></section>
+ </aside>
  <main>
   <header class="topbar"><div class="breadcrumbs"><span class="context-mark">◫</span><b id="context">گفتگوهای خصوصی</b><small id="contextType">/ پیام‌های شخصی و گروه‌ها</small></div><div class="top-tools"><span class="secure-label">FUSE · YOUR SPACE</span></div></header>
   <section id="home" class="page home-page">
@@ -90,5 +100,5 @@
  </section>
 </div>
 <div id="userProfileModal" class="user-profile-backdrop" hidden><section class="user-profile-card" role="dialog" aria-modal="true" aria-label="پروفایل کاربر"><button id="closeUserProfile" class="modal-close" aria-label="بستن">×</button><div id="userProfileContent"></div></section></div><div id="cropBackdrop" class="crop-backdrop" hidden><section class="crop-dialog" role="dialog" aria-modal="true" aria-label="برش تصویر"><button id="cropClose" class="modal-close" aria-label="بستن">×</button><h3>تنظیم و برش تصویر</h3><div id="cropPreviewFrame" class="crop-preview-frame"><img id="cropPreview" alt="پیش‌نمایش تصویر"></div><div class="crop-reset-row"><button id="cropReset" class="text-button" type="button">بازنشانی تنظیمات برش</button></div><label class="crop-control">بزرگ‌نمایی <input id="cropZoom" type="range" min="1" max="3" step="0.05" value="1"></label><label class="crop-control">جابجایی افقی <input id="cropX" type="range" min="-100" max="100" value="0"></label><label class="crop-control">جابجایی عمودی <input id="cropY" type="range" min="-100" max="100" value="0"></label><div class="crop-actions"><button id="cropCancel" class="secondary-button" type="button">انصراف</button><button id="cropApply" class="primary-button" type="button">استفاده از تصویر</button></div></section></div><div id="messageMenu" class="message-menu" hidden><button type="button" data-message-action="edit">ویرایش پیام</button><button type="button" data-message-action="delete">حذف پیام</button></div><div id="toast" role="status" aria-live="polite"></div>
-<script src="{% static 'site/messenger.js' %}?v=20261226ui8" defer></script>
+<script src="{% static 'site/messenger.js' %}?v=20261226ui9" defer></script>
 </body></html>
