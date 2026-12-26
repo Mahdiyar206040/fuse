@@ -59,3 +59,20 @@ body[dir="rtl"] .ticker-track{font-family:"Vazirmatn",sans-serif;letter-spacing:
  body[dir="rtl"] .manifesto-stamp{display:none}
  body[dir="rtl"] .footer{flex-wrap:wrap;justify-content:center;text-align:center}
 }
+
+/* FUSE staged authentication and password feedback */
+.auth-step-field{display:flex;flex-direction:column;gap:8px;margin:14px 0;text-align:start}
+.auth-step-field[hidden],#forgotPassword[hidden]{display:none!important}
+.auth-step-field>label{font-size:11px;font-weight:700;color:var(--text,#edf1ff)}
+.auth-step-field>input,.auth-step-field .password-wrap input{width:100%;min-height:46px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(7,10,20,.78);color:#f5f7ff;padding:11px 13px;outline:none;transition:border-color .18s,box-shadow .18s}
+.auth-step-field>input:focus,.auth-step-field .password-wrap input:focus{border-color:var(--accent,#8d7aff);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#8d7aff) 18%,transparent)}
+.auth-step-field>input[readonly]{opacity:.75}
+.password-strength{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:2px}
+.password-strength span{height:4px;border-radius:99px;background:rgba(255,255,255,.12);transition:background .2s}
+.password-strength[data-level="1"] span:nth-child(-n+1){background:#e56b72}
+.password-strength[data-level="2"] span:nth-child(-n+2){background:#e5ad58}
+.password-strength[data-level="3"] span:nth-child(-n+3){background:#7acb9b}
+.password-strength[data-level="4"] span{background:#45d6a0}
+.auth-step-field .field-hint{font-size:10px;line-height:1.8;color:#8993ab}
+#forgotPassword{text-align:start;margin:5px 0 12px}
+#forgotPasswordButton{padding:0;color:var(--accent,#9b8cff);font-size:11px}
