@@ -44,6 +44,8 @@ def home(request):
 @login_required(login_url="/")
 def messenger_home(request):
     from django.shortcuts import render
+    if GoogleIdentity.objects.filter(user=request.user, profile_complete=False).exists():
+        return HttpResponseRedirect("/?auth=google_profile")
     return render(request, "messenger.html")
 
 
