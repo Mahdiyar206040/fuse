@@ -68,7 +68,7 @@
   }
   function openAuth(){if(window.location.pathname!=="/auth/")window.history.pushState({fuseAuth:true},"","/auth/");authStep="email";authEmail="";$("#email").value="";$("#email").readOnly=false;$("#username").value="";$("#password").value="";$("#emailCode").value="";$("#authFeedback").textContent="";$("#passwordStrength").dataset.level="0";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>$("#email").focus(),80)}
   
-  $("[data-open-auth]").forEach(b=>b.addEventListener("click",openAuth));
+  $$("[data-open-auth]").forEach(b=>b.addEventListener("click",openAuth));
   window.addEventListener("popstate",()=>{if(window.location.pathname!=="/auth/"){$("#authOverlay").classList.remove("open");$("#authOverlay").setAttribute("aria-hidden","true");document.body.style.overflow=""}});
   
   $("#togglePassword").addEventListener("click",()=>{const input=$("#password");input.type=input.type==="password"?"text":"password"});
