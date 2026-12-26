@@ -655,7 +655,7 @@ def api_profile(request):
     if data is None: return _json_error("invalid_request")
     if "username" in data:
         username = str(data["username"]).strip()
-        if not re.fullmatch(r"[\w.@+-]{3,30}", username): return _json_error("invalid_username")
+        if username != request.user.get_username() and not re.fullmatch(r"[A-Za-z0-9_]{4,24}", username): return _json_error("invalid_username")
         User = get_user_model()
         if User.objects.exclude(pk=request.user.pk).filter(username__iexact=username).exists(): return _json_error("username_taken", 409)
         request.user.username = username
