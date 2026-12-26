@@ -13,7 +13,7 @@ function setView(name){
   state.activeServer=null;state.channel=null;state.conversation=null;
   $("#serverSidebar").hidden=true;$("#serverWelcome").hidden=true;
   $("#chat").classList.remove("server-selected");$(".app-shell").classList.remove("server-mode");
-  $("#serverRail .server-rail-item").forEach(button=>button.classList.remove("active"));
+  $$("#serverRail .server-rail-item").forEach(button=>button.classList.remove("active"));
   $("#newChannel").hidden=true;$("#newChat").hidden=false;$("#joinServer").hidden=false;
  }
  state.view=name;$("#home").classList.toggle("hidden",name!=="home");$("#chat").classList.toggle("hidden",name!=="messages"&&name!=="server");$("#settings").classList.toggle("hidden",name!=="settings");
