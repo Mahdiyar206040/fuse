@@ -53,6 +53,7 @@
     </section>
     <footer class="home-footer"><b>FUSE</b><span>BUILT FOR YOUR PEOPLE</span><span>فضای تو، انتخاب تو.</span></footer>
   </section><section id="chat" class="chat hidden">
+   <div id="serverWelcome" class="server-welcome" hidden><span class="server-welcome-icon">⌘</span><small>YOUR SERVER</small><h2 id="serverWelcomeTitle">به سرورت خوش آمدی</h2><p>برای شروع، یکی از کانال‌های ستون کناری را انتخاب کن.</p></div>
    <div id="emptyChat" class="empty-chat">
     <div class="conversation-heading"><span id="sideTitle" hidden>گفتگوهای خصوصی</span><div><small>YOUR MESSAGES</small><h2 id="conversationHeadingTitle">گفتگوهای خصوصی</h2><p id="conversationHeadingSubtitle">گفتگوهای شخصی و گروهی تو، همین‌جا.</p></div><div class="conversation-actions"><button class="primary-button" id="newChat" type="button">＋ گفتگوی جدید</button><button class="secondary-button" id="joinServer" type="button">پیوستن به سرور</button><button class="secondary-button" id="newChannel" type="button" hidden>＋ ساخت کانال</button></div></div>
     <label class="hub-search">⌕ <input id="search" type="search" placeholder="جست‌وجوی گفتگوها..." autocomplete="off"></label>
@@ -89,5 +90,5 @@
  </section>
 </div>
 <div id="userProfileModal" class="user-profile-backdrop" hidden><section class="user-profile-card" role="dialog" aria-modal="true" aria-label="پروفایل کاربر"><button id="closeUserProfile" class="modal-close" aria-label="بستن">×</button><div id="userProfileContent"></div></section></div><div id="cropBackdrop" class="crop-backdrop" hidden><section class="crop-dialog" role="dialog" aria-modal="true" aria-label="برش تصویر"><button id="cropClose" class="modal-close" aria-label="بستن">×</button><h3>تنظیم و برش تصویر</h3><div id="cropPreviewFrame" class="crop-preview-frame"><img id="cropPreview" alt="پیش‌نمایش تصویر"></div><div class="crop-reset-row"><button id="cropReset" class="text-button" type="button">بازنشانی تنظیمات برش</button></div><label class="crop-control">بزرگ‌نمایی <input id="cropZoom" type="range" min="1" max="3" step="0.05" value="1"></label><label class="crop-control">جابجایی افقی <input id="cropX" type="range" min="-100" max="100" value="0"></label><label class="crop-control">جابجایی عمودی <input id="cropY" type="range" min="-100" max="100" value="0"></label><div class="crop-actions"><button id="cropCancel" class="secondary-button" type="button">انصراف</button><button id="cropApply" class="primary-button" type="button">استفاده از تصویر</button></div></section></div><div id="messageMenu" class="message-menu" hidden><button type="button" data-message-action="edit">ویرایش پیام</button><button type="button" data-message-action="delete">حذف پیام</button></div><div id="toast" role="status" aria-live="polite"></div>
-<script src="{% static 'site/messenger.js' %}?v=20261226ui3" defer></script>
+<script src="{% static 'site/messenger.js' %}?v=20261226ui4" defer></script>
 </body></html>
