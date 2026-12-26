@@ -66,12 +66,13 @@
     else if(authStep==="google_username")subtitle=currentLang==="fa"?"نام کاربری یکتا و رمز عبور قوی انتخاب کن؛ ایمیل فعال‌سازی فقط با درخواست خودت ارسال می‌شود.":"Choose a unique username and strong password. Activation email is sent only on request."
     $("#authSubtitle").textContent=subtitle;
   }
-  function openAuth(){authStep="email";authEmail="";$("#email").value="";$("#email").readOnly=false;$("#username").value="";$("#password").value="";$("#emailCode").value="";$("#authFeedback").textContent="";$("#passwordStrength").dataset.level="0";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>$("#email").focus(),80)}
-  function closeAuth(){$("#authOverlay").classList.remove("open");$("#authOverlay").setAttribute("aria-hidden","true");document.body.style.overflow="";$("#authFeedback").textContent="";$("#password").value="";$("#emailCode").value=""}
+  function openAuth(){if(window.location.pathname!=="/auth/")window.history.pushState({fuseAuth:true},"","/auth/");authStep="email";authEmail="";$("#email").value="";$("#email").readOnly=false;$("#username").value="";$("#password").value="";$("#emailCode").value="";$("#authFeedback").textContent="";$("#passwordStrength").dataset.level="0";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>$("#email").focus(),80)}
+  
   $$("[data-open-auth]").forEach(b=>b.addEventListener("click",openAuth));
-  $("#authClose").addEventListener("click",closeAuth);$("#authOverlay").addEventListener("click",e=>{if(e.target===$("#authOverlay"))closeAuth()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAuth()});
+  
   $("#togglePassword").addEventListener("click",()=>{const input=$("#password");input.type=input.type==="password"?"text":"password"});
   $("#googleAuth").addEventListener("click",()=>{$("#googleAuth").disabled=true;$("#authFeedback").textContent=currentLang==="fa"?"در حال انتقال به ورود امن گوگل…":"Redirecting to secure Google sign-in…";window.location.assign("/auth/google/")});
+  if(window.location.pathname==="/auth/"){authStep="email";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden"}
   const authResult=new URLSearchParams(window.location.search).get("auth");
   if(authResult){
     if(authResult==="google_profile"){openAuth();authStep="google_username";renderAuthStep();$("#authMethods").hidden=true}
