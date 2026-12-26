@@ -178,7 +178,7 @@ def _user_payload(user):
         "id": user.pk,
         "username": user.get_username(),
         "email": user.email,
-        "email_verified": bool(google_verified),
+        "email_verified": identity.email_activated if identity else True,
         "auth_provider": "google" if google_verified else "password",
         "profile_complete": identity.profile_complete if identity else True,
         "email_activated": identity.email_activated if identity else True,
