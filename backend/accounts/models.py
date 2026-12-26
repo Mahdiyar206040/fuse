@@ -6,6 +6,8 @@ class GoogleIdentity(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="google_identities")
     google_sub = models.CharField(max_length=255, unique=True)
     email = models.EmailField()
+    profile_complete = models.BooleanField(default=True)
+    email_activated = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -97,3 +99,15 @@ class UserSettings(models.Model):
     allow_direct_messages = models.BooleanField(default=True)
     show_online_status = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class EmailVerificationChallenge(models.Model):
+    email = models.EmailField(db_index=True)
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
