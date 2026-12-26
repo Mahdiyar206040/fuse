@@ -216,13 +216,24 @@ def google_complete_profile(request):
     if not identity:
         return _json_error("google_account_required", 403)
     username = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
     if not re.fullmatch(r"[A-Za-z0-9_]{4,24}", username):
         return _json_error("invalid_username")
+    if len(password) > 128 or len(password) < 10 or not (
+        re.search(r"[a-z]", password) and re.search(r"[A-Z]", password)
+        and re.search(r"\\d", password) and re.search(r"[^A-Za-z0-9]", password)
+    ):
+        return _json_error("weak_password")
+    try:
+        validate_password(password, user=request.user)
+    except ValidationError:
+        return _json_error("weak_password")
     User = get_user_model()
     if User.objects.exclude(pk=request.user.pk).filter(username__iexact=username).exists():
         return _json_error("username_taken", 409)
     request.user.username = username
-    request.user.save(update_fields=["username"])
+    request.user.set_password(password)
+    request.user.save(update_fields=["username", "password"])
     identity.profile_complete = True
     identity.save(update_fields=["profile_complete"])
     return JsonResponse({"ok": True, "authenticated": True, "user": _user_payload(request.user)})
