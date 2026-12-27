@@ -763,7 +763,7 @@ function renderStageSkeleton(){
  room.innerHTML='<div class="stage-main"><header class="stage-head"><span class="stage-live"><i></i> LIVE</span><div><b>Stage</b><small>فضای حضور و گفتگوی زنده اعضا</small></div><span class="stage-member-count" id="stageMemberCount">0 عضو حاضر</span></header>'
   +'<section class="stage-podium"><div class="stage-section-label">روی صحنه</div><div class="stage-speakers" id="stageSpeakers"><div class="stage-placeholder">صحنه خالی است؛ منتظر مدیرها…</div></div></section>'
   +'<div class="stage-camera" id="stageCamera" hidden><img id="stageCameraFrame" alt="تصویر زنده صحنه"><span class="stage-camera-tag">LIVE CAMERA</span></div>'
-  +'<section class="stage-audience-panel"><div class="stage-section-label">حاضران</div><div class="stage-audience" id="stageAudience"></div></section>'
+  +'<section class="stage-audience-panel"><div class="stage-section-label">اعضای آنلاین</div><div class="stage-audience" id="stageAudience"></div></section>'
   +'<div class="stage-hands" id="stageHands"></div><div class="stage-controls" id="stageControls"></div></div>'
   +'<aside class="stage-chat"><header><b>گفتگوی استیج</b><small>پیام‌های کوتاه اعضا</small></header><div class="stage-chat-note" id="stageChatNote" hidden></div><div class="stage-chat-row"><input id="stageChatInput" maxlength="4000" placeholder="پیام بنویس…"><button type="button" class="primary-button" id="stageChatSend" aria-label="ارسال پیام">ارسال</button></div></aside>';
  $("#stageChatSend").addEventListener("click",sendStageChat);
@@ -791,8 +791,8 @@ function updateStageRoom(stage){
  const speakers=stage.speakers||[],hands=stage.hands||[];
  const speakersEl=$("#stageSpeakers");
  speakersEl.innerHTML=speakers.length?"":"<div class='stage-placeholder'>هنوز کسی روی صحنه نیست.</div>";
- const members=(state.activeServerData?.members||[]).filter(m=>!speakers.some(sp=>sp.id===m.id));
- $("#stageMemberCount").textContent=faNum((state.activeServerData?.members||[]).length)+" عضو حاضر";
+ const members=(state.activeServerData?.members||[]).filter(m=>m.online&&!speakers.some(sp=>sp.id===m.id));
+ $("#stageMemberCount").textContent=faNum(members.length+speakers.length)+" عضو آنلاین";
  $("#stageAudience").innerHTML=members.map(m=>'<div class="stage-audience-member">'+(m.avatar_data?'<img src="'+m.avatar_data+'" alt="">':'<span>'+escapeHTML((m.display_name||m.username||"?").slice(0,1).toUpperCase())+'</span>')+'<b>'+escapeHTML(m.display_name||m.username)+'</b>'+(m.online?'<i class="presence-dot"></i>':'<i class="presence-dot off"></i>')+'</div>').join("")||'<div class="stage-placeholder">هنوز عضوی در فهرست نیست.</div>';
  speakers.forEach((sp,i)=>{
   const lead=i===0;
