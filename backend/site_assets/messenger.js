@@ -771,7 +771,7 @@ function updateStageRoom(stage){
   if(!$("#stageCameraFrame").dataset.live)$("#stageCameraFrame").alt="دوربین "+(stage.camera_user.display_name||stage.camera_user.username);
  }else{cameraBox.hidden=true;delete cameraBox.dataset.camUser;$("#stageCameraFrame").removeAttribute("src")}
  const handsEl=$("#stageHands");
- handsEl.innerHTML=hands.length?'<div class="hands-title">✋ دست‌های بلندشده</div>':"";
+ handsEl.innerHTML=hands.length?'<div class="hands-title">درخواست‌های حضور روی صحنه</div>':"";
  hands.forEach(hp=>{
   const chip=document.createElement("span");chip.className="hand-chip";
   chip.innerHTML=(hp.avatar_data?'<img src="'+hp.avatar_data+'" alt="">':"")+'<b>'+escapeHTML(hp.display_name||hp.username)+"</b>"+(manage?'<button type="button" class="hand-invite" data-stage-invite="'+hp.id+'">دعوت به صحنه ←</button>':"");
