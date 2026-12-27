@@ -544,7 +544,7 @@ def _badges_for(user):
         earned.append("pioneer")
     if Server.objects.filter(owner=user).exists():
         earned.append("architect")
-    if ServerMember.objects.filter(user=user, role="admin").exists() or ServerMember.objects.filter(user=user, role_ref__is_admin=True).exists():
+    if ServerMember.objects.filter(user=user, role="admin").exists() or ServerMember.objects.filter(user=user, roles__is_admin=True).exists() or ServerMember.objects.filter(user=user, role_ref__is_admin=True).exists():
         earned.append("moderator")
     earned.append("gamer")
     return [{"id": key, **BADGES[key]} for key in earned]
@@ -772,7 +772,7 @@ def api_servers(request):
                 "online": online})
         members.sort(key=lambda m: (not m["online"], 0 if m["role"] == "owner" else (1 if m["is_admin"] else 2), m["display_name"].lower()))
         my_membership = next((mm for mm in memberships if mm.user_id == request.user.id), None)
-        can_manage_channels = my_membership is not None and (my_membership.role in ("owner", "admin") or _role_has_perm(my_membership.role_ref, "manage_channels"))
+        can_manage_channels = my_membership is not None and (my_membership.role in ("owner", "admin") or _member_has_perm(my_membership, "manage_channels"))
         channels = []
         for channel in server.channels.all():
             if not can_manage_channels and not _member_can_view_channel(channel, my_membership):
@@ -781,7 +781,7 @@ def api_servers(request):
                              "group_id": channel.group_id, "position": channel.position,
                              "perm_overrides": channel.perm_overrides or {}})
         bans = []
-        if my_membership is not None and (my_membership.role == "owner" or _role_has_perm(my_membership.role_ref, "manage_members")):
+        if my_membership is not None and (my_membership.role == "owner" or _member_has_perm(my_membership, "manage_members")):
             bans = [{"id": ban.pk, "user_id": ban.user_id, "username": ban.user.get_username(),
                      "reason": ban.reason, "created_at": ban.created_at.isoformat()} for ban in server.bans.select_related("user")]
         my_perms = {"manage_channels": False, "manage_roles": False, "manage_members": False,
