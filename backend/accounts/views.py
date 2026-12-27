@@ -1002,6 +1002,26 @@ def _member_channel(user, channel_id):
     return Channel.objects.filter(pk=channel_id, server__memberships__user=user).first()
 
 
+def _touch_stage_viewer(channel, user):
+    now = timezone.now().timestamp()
+    viewers = dict(channel.stage_viewers or {})
+    key = str(user.pk)
+    previous = viewers.get(key, 0)
+    try:
+        previous = float(previous)
+    except (TypeError, ValueError):
+        previous = 0
+    if now - previous < 8:
+        return
+    viewers = {
+        str(uid): seen for uid, seen in viewers.items()
+        if str(uid).isdigit() and now - float(seen) <= 45
+    }
+    viewers[key] = now
+    channel.stage_viewers = viewers
+    channel.save(update_fields=["stage_viewers"])
+
+
 def _stage_payload(channel, request):
     server = channel.server
     member = ServerMember.objects.filter(server=server, user=request.user).first()
@@ -1026,8 +1046,28 @@ def _stage_payload(channel, request):
         payload["muted"] = pk in muted_ids
         speakers.append(payload)
     hands = [_public_user_payload(speaker_users[pk]) for pk in hand_ids if pk in speaker_users]
+    now = timezone.now().timestamp()
+    active_viewer_ids = []
+    for raw_id, seen in (channel.stage_viewers or {}).items():
+        try:
+            if now - float(seen) <= 45:
+                active_viewer_ids.append(int(raw_id))
+        except (TypeError, ValueError):
+            continue
+    audience_ids = set(active_viewer_ids) - set(speaker_ids)
+    audience_users = get_user_model().objects.filter(
+        pk__in=audience_ids,
+        server_memberships__server=server,
+    ).distinct()
+    audience = []
+    for viewer in audience_users:
+        payload = _public_user_payload(viewer)
+        payload["online"] = True
+        audience.append(payload)
+    audience.sort(key=lambda item: (item["display_name"] or item["username"]).lower())
     return {"speakers": speakers,
             "hands": hands,
+            "audience": audience,
             "am_on_stage": am_speaker,
             "am_muted": uid in muted_ids,
             "chat_locked": bool(channel.stage_chat_locked),
@@ -1059,6 +1099,7 @@ def api_channel_messages(request, channel_id):
     items = channel.messages.select_related("sender", "reply_to__sender").order_by("-created_at", "-id")[:60]
     stage = None
     if channel.kind == "stage":
+        _touch_stage_viewer(channel, request.user)
         stage = _stage_payload(channel, request)
         chunks = channel.stage_chunks.filter(kind="audio", id__gt=stream_after).order_by("-id")[:6]
         stage["stream"] = [{"seq": chunk.pk, "user_id": chunk.user_id, "data": chunk.data} for chunk in reversed(chunks)]
