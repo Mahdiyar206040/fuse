@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="{% static 'site/messenger.css' %}?v=20261227v41">
 <link rel="stylesheet" href="{% static 'site/messenger-v2.css' %}?v=20261227v41">
 <link rel="stylesheet" href="{% static 'site/messenger-v3.css' %}?v=20261227v41">
-<link rel="stylesheet" href="{% static 'site/messenger-v4.css' %}?v=20261227v41">
+<link rel="stylesheet" href="{% static 'site/messenger-v4.css' %}?v=20261227v42">
+<link rel="stylesheet" href="{% static 'site/messenger-v5.css' %}?v=20261227v42">
 </head>
 <body>
 <div class="app-shell">
@@ -119,7 +120,7 @@
     <section class="settings-card" data-settings-section="profile"><div class="card-heading"><i>◉</i><div><b>پروفایل کاربری</b><small>اطلاعاتی که دیگران در FUSE می‌بینند.</small></div></div>
      <div class="profile-settings-grid"><div class="profile-editor-main"><div class="profile-summary"><button class="profile-avatar-picker" id="avatarPicker" type="button" aria-label="انتخاب تصویر پروفایل"><img id="profileAvatarPreview" alt="تصویر پروفایل" hidden><span id="profileAvatarFallback">{{ request.user.username|slice:":1"|upper }}</span><small>＋</small></button><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><div><b id="profileSummaryName">{{ request.user.username }}</b><small id="profileSummaryEmail">{{ request.user.email }}</small><button class="text-button google-activation-button" id="googleActivation" type="button" hidden>ارسال ایمیل فعال‌سازی</button><p>برای انتخاب تصویر روی آواتار بزن.</p></div><span class="account-tag">حساب فعال</span></div>
      <div class="profile-banner-tools"><button class="profile-banner-preview" id="profileBannerPreview" type="button" aria-label="انتخاب یا تغییر بنر پروفایل"><span>برای انتخاب بنر کلیک کن</span></button><button class="text-button" id="clearBanner" type="button">حذف بنر</button><input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="field-grid"><label class="field"><span>نام کاربری</span><input id="username" minlength="4" maxlength="24" placeholder="username" autocomplete="username"><small>شناسه‌ای که دیگران با آن پیدایت می‌کنند.</small></label><label class="field"><span>نام نمایشی</span><input id="displayName" maxlength="40" placeholder="مثلاً Mahdi" autocomplete="nickname"><small>این نام در گفتگوها نمایش داده می‌شود.</small></label><label class="field"><span>وضعیت فعلی</span><input id="statusText" maxlength="80" placeholder="الان مشغول چه کاری هستی؟"></label><label class="field full"><span>درباره من</span><textarea id="bio" maxlength="180" rows="3" placeholder="کمی درباره خودت بنویس..."></textarea><small id="bioCount">۰ از ۱۸۰ نویسه</small></label></div></div>
-     <aside class="self-profile-preview-wrap"><div class="self-preview-heading"><b>پیش‌نمایش پروفایل عمومی</b><small>دیگران با کلیک روی نام یا تصویرت این نما را می‌بینند.</small></div><div class="user-profile-card self-profile-preview"><div id="selfPreviewBanner" class="user-profile-banner"></div><div class="user-profile-main"><div id="selfPreviewAvatar" class="user-profile-avatar">{{ request.user.username|slice:":1"|upper }}</div><div class="user-profile-name"><h2 id="selfPreviewName">{{ request.user.username }}</h2><span id="selfPreviewUsername">@{{ request.user.username }}</span><i class="presence-dot"></i></div><div id="selfPreviewBio" class="user-profile-bio">هنوز توضیحی برای این پروفایل ثبت نشده.</div><div id="selfPreviewStatus" class="user-profile-status" hidden></div></div></div></aside><div class="card-actions"><span id="profileState" class="save-state">تغییرات ذخیره‌نشده</span><div class="profile-action-buttons"><button class="secondary-button" id="resetProfile" type="button">بازنشانی تنظیمات</button><button class="primary-button" id="saveProfile">ذخیره تغییرات</button></div></div></div>
+     <aside class="self-profile-preview-wrap"><div class="self-preview-heading"><b>پیش‌نمایش پروفایل عمومی</b><small>دیگران با کلیک روی نام یا تصویرت این نما را می‌بینند.</small></div><div class="user-profile-card self-profile-preview"><div id="selfPreviewBanner" class="user-profile-banner"></div><div class="user-profile-main"><div id="selfPreviewAvatar" class="user-profile-avatar">{{ request.user.username|slice:":1"|upper }}</div><div class="user-profile-name"><h2 id="selfPreviewName">{{ request.user.username }}</h2><span id="selfPreviewUsername">@{{ request.user.username }}</span><i class="presence-dot"></i></div><div id="selfPreviewBio" class="user-profile-bio">هنوز توضیحی برای این پروفایل ثبت نشده.</div><div id="selfPreviewStatus" class="user-profile-status" hidden></div><div id="selfPreviewBadges" class="self-preview-badges"></div></div></div></aside><div class="card-actions"><span id="profileState" class="save-state">تغییرات ذخیره‌نشده</span><div class="profile-action-buttons"><button class="secondary-button" id="resetProfile" type="button">بازنشانی تنظیمات</button><button class="primary-button" id="saveProfile">ذخیره تغییرات</button></div></div></div>
     </section>
     <section class="settings-card" data-settings-section="privacy" hidden><div class="card-heading"><i>◈</i><div><b>حریم خصوصی و امنیت</b><small>کنترل کن دیگران چطور با تو ارتباط بگیرند و حسابت امن بماند.</small></div></div>
      <div class="settings-block"><div class="settings-block-head"><i>◉</i><div><b>دسترسی گفتگو</b><small>مشخص کن چه کسی می‌تواند با تو ارتباط بگیرد.</small></div></div>
@@ -172,7 +173,7 @@
    <section class="ss-panel" data-ss-panel="reactions" hidden></section>
   </div>
  </section></div><div id="musicPlayer" class="music-player" hidden>
-  <span class="mp-glyph">🎵</span>
+  <span class="mp-glyph" aria-hidden="true"></span>
   <div class="mp-meta"><b id="mpTitle">—</b><small id="mpArtist"></small></div>
   <button type="button" class="voice-play" id="mpPlay" aria-label="پخش/توقف">▶</button>
   <div class="mp-track"><span class="voice-progress" id="mpProgress"></span></div>
@@ -207,5 +208,5 @@
 </div>
 <div id="reactionPicker" class="reaction-picker" hidden></div>
 <div id="lightbox" class="lightbox" hidden><img id="lightboxImage" alt="پیوست تصویری"><button id="lightboxClose" class="modal-close" aria-label="بستن">×</button></div>
-<script src="{% static 'site/messenger.js' %}?v=20261227v41" defer></script>
+<script src="{% static 'site/messenger.js' %}?v=20261227v42" defer></script>
 </body></html>
