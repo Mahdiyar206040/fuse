@@ -154,18 +154,19 @@ function restoreDraft(){const key=draftKey();if(!key){$("#message").value="";ret
 function syncComposerMode(){const empty=!$("#message").value;$("#composerWrap").classList.toggle("typing-mode",!empty)}
 function replyToMessage(m){state.replyTo={id:m.id,author:m.is_mine?"تو":(m.sender.display_name||m.sender.username),content:m.content};clearInlineEdit();updateComposerExtras();$("#message").focus()}
 function badgeStrip(badges){if(!badges||!badges.length)return"";return '<div class="badge-strip">'+badges.map(b=>'<button type="button" class="fuse-badge mini" data-badge-info="'+escapeHTML(b.id)+'" title="'+escapeHTML(b.label)+'" style="--badge-from:'+(b.from||"#7c5cff")+';--badge-to:'+(b.to||"#38bdf8")+'"><i>'+(BADGE_ICONS[b.id]||"✦")+"</i></button>").join("")+'</div>'}
-function openBadgesModal(){
+function openBadgesModal(badgeId){
  const catalog=(state.profile&&state.profile.badge_catalog)||[];
  const earnedIds=(state.badgeTarget&&state.badgeTarget.badges?state.badgeTarget.badges.map(b=>b.id):null)||(state.profile&&state.profile.badges?state.profile.badges.map(b=>b.id):[]);
+ const badge=catalog.find(item=>item.id===badgeId)||catalog.find(item=>earnedIds.includes(item.id));
  const list=$("#badgesList");
- list.innerHTML=catalog.map(b=>{
-  const earned=earnedIds.includes(b.id);
-  return '<button type="button" class="badge-card'+(earned?" earned":" locked")+'" style="--badge-from:'+b.from+';--badge-to:'+b.to+'"><i>'+(BADGE_ICONS[b.id]||"✦")+'</i><div><b>'+escapeHTML(b.label)+'</b><small>'+escapeHTML(b.desc)+'</small>'+(earned?'<em>داریش ✓</em>':'<em class="dim">قفل است</em>')+"</div></button>"}).join("");
- if(state.badgeTarget)$("#badgesModal h2").textContent="نشان‌های "+(state.badgeTarget.display_name||state.badgeTarget.username||"کاربر");
- else $("#badgesModal h2").textContent="نشان‌های تو";
+ if(!badge){list.innerHTML='<div class="ss-empty">اطلاعات این نشان در دسترس نیست.</div>'}
+ else {const earned=earnedIds.includes(badge.id);list.innerHTML='<article class="badge-card badge-detail'+(earned?" earned":" locked")+'" style="--badge-from:'+badge.from+';--badge-to:'+badge.to+'"><i>'+(BADGE_ICONS[badge.id]||"✦")+'</i><div><b>'+escapeHTML(badge.label)+'</b><small>'+escapeHTML(badge.desc)+'</small>'+(earned?'<em>دریافت‌شده</em>':'<em class="dim">هنوز دریافت نشده</em>')+"</div></article>"}
+ if(state.badgeTarget)$("#badgesModal h2").textContent="نشان "+(state.badgeTarget.display_name||state.badgeTarget.username||"کاربر");
+ else $("#badgesModal h2").textContent="نشان تو";
+ $("#badgesModalDesc").textContent="توضیح و وضعیت دریافت این نشان.";
  $("#badgesModal").hidden=false;
 }
-document.addEventListener("click",e=>{const t=e.target.closest("[data-badge-info]");if(t){openBadgesModal()}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-badge-info]");if(t){e.preventDefault();openBadgesModal(t.dataset.badgeInfo)}});
 $("#badgesClose").addEventListener("click",()=>$("#badgesModal").hidden=true);
 $("#badgesModal").addEventListener("click",e=>{if(e.target===$("#badgesModal"))$("#badgesModal").hidden=true});
 function attachmentHTML(m){
@@ -377,7 +378,7 @@ $("#emojiPicker").addEventListener("click",e=>{
 });
 document.addEventListener("click",e=>{if(!e.target.closest("#emojiPicker")&&!e.target.closest("#emojiButton"))$("#emojiPicker").hidden=true});
 /* ---------- منوی سنجاق (فایل / نظرسنجی / قرعه‌کشی / مکان / موزیک) ---------- */
-$("#attachButton").addEventListener("click",e=>{e.stopPropagation();const menu=$("#attachMenu");menu.hidden=!menu.hidden});
+$("#attachButton").addEventListener("click",e=>{e.stopPropagation();const menu=$("#attachMenu");menu.hidden=!menu.hidden;if(!menu.hidden){const r=e.currentTarget.getBoundingClientRect(),w=menu.offsetWidth||220,h=menu.offsetHeight||260;menu.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";menu.style.top=Math.max(8,r.top-h-8)+"px";menu.style.bottom="auto";menu.style.right="auto"}});
 document.addEventListener("click",e=>{if(!e.target.closest("#attachMenu")&&!e.target.closest("#attachButton"))$("#attachMenu").hidden=true});
 $("#attachMenu").addEventListener("click",e=>{
  const kind=e.target.closest("[data-attach-kind]")?.dataset.attachKind;if(!kind)return;
@@ -406,10 +407,18 @@ $("#attachFile").addEventListener("change",e=>{
  };
  reader.readAsDataURL(file);
 });
+async function readAudioTags(file){
+ const result={title:"",artist:""};
+ if(!file||!(/\\.mp3$/i.test(file.name)||file.type==="audio/mpeg"))return result;
+ try{const bytes=new Uint8Array(await file.slice(0,512000).arrayBuffer());if(bytes.length<10||String.fromCharCode(...bytes.slice(0,3))!=="ID3")return result;const size=((bytes[6]&127)<<21)|((bytes[7]&127)<<14)|((bytes[8]&127)<<7)|(bytes[9]&127);let p=10,end=Math.min(bytes.length,10+size);while(p+10<=end){const id=String.fromCharCode(...bytes.slice(p,p+4));if(!id.trim())break;const n=((bytes[p+4]&127)<<21)|((bytes[p+5]&127)<<14)|((bytes[p+6]&127)<<7)|(bytes[p+7]&127);if(n<=0||p+10+n>end)break;if(id==="TIT2"||id==="TPE1"){let value="";try{const enc=bytes[p+10];value=new TextDecoder(enc===1?"utf-16":enc===2?"utf-16be":"utf-8").decode(bytes.slice(p+11,p+10+n)).replace(/\\0/g,"").trim()}catch(e){}if(id==="TIT2")result.title=value;else result.artist=value}p+=10+n}}catch(e){}return result;
+}
 async function sendMusicMessage(file){
  if(file.size>1000000){toast("حجم موزیک باید کمتر از ۱ مگابایت باشد.","error");return}
- const title=String(new FormData($("#modalForm")).get("title")||"").trim();
- const artist=String(new FormData($("#modalForm")).get("artist")||"").trim();
+ const typedTitle=String(new FormData($("#modalForm")).get("title")||"").trim();
+ const typedArtist=String(new FormData($("#modalForm")).get("artist")||"").trim();
+ const tags=await readAudioTags(file);
+ const title=typedTitle||tags.title||file.name.replace(/\\.[^.]+$/,"");
+ const artist=typedArtist||tags.artist||"";
  closeModal();
  const reader=new FileReader();
  reader.onload=async()=>{
@@ -711,11 +720,12 @@ function openChannel(channel,server){
 /* ---------- اتاق استیج v2 (صحنهٔ واقعی: ویس زنده، دوربین، چت، کنترل مدیر) ---------- */
 function renderStageSkeleton(){
  const room=$("#stageRoom");
- room.innerHTML='<div class="stage-head"><span class="stage-live"><i></i> LIVE</span><div><b>استیج زنده</b><small>مدیر صحنه بالا صحبت می‌کند؛ اعضا گوش می‌دهند و می‌توانند دست بلند کنند.</small></div></div>'
-  +'<div class="stage-camera" id="stageCamera" hidden><img id="stageCameraFrame" alt="تصویر زنده صحنه"><span class="stage-camera-tag">دوربین روشن</span></div>'
-  +'<div class="stage-speakers" id="stageSpeakers"><div class="stage-placeholder">صحنه خالی است؛ منتظر مدیرها…</div></div>'
-  +'<div class="stage-hands" id="stageHands"></div><div class="stage-controls" id="stageControls"></div>'
-  +'<div class="stage-chat"><div class="stage-chat-note" id="stageChatNote" hidden></div><div class="stage-chat-row"><input id="stageChatInput" maxlength="4000" placeholder="چت صحنه…"><button type="button" class="primary-button" id="stageChatSend" aria-label="ارسال چت صحنه">➤</button></div></div>';
+ room.innerHTML='<div class="stage-main"><header class="stage-head"><span class="stage-live"><i></i> LIVE</span><div><b>Stage</b><small>فضای حضور و گفتگوی زنده اعضا</small></div><span class="stage-member-count" id="stageMemberCount">0 عضو حاضر</span></header>'
+  +'<section class="stage-podium"><div class="stage-section-label">روی صحنه</div><div class="stage-speakers" id="stageSpeakers"><div class="stage-placeholder">صحنه خالی است؛ منتظر مدیرها…</div></div></section>'
+  +'<div class="stage-camera" id="stageCamera" hidden><img id="stageCameraFrame" alt="تصویر زنده صحنه"><span class="stage-camera-tag">LIVE CAMERA</span></div>'
+  +'<section class="stage-audience-panel"><div class="stage-section-label">حاضران</div><div class="stage-audience" id="stageAudience"></div></section>'
+  +'<div class="stage-hands" id="stageHands"></div><div class="stage-controls" id="stageControls"></div></div>'
+  +'<aside class="stage-chat"><header><b>گفتگوی استیج</b><small>پیام‌های کوتاه اعضا</small></header><div class="stage-chat-note" id="stageChatNote" hidden></div><div class="stage-chat-row"><input id="stageChatInput" maxlength="4000" placeholder="پیام بنویس…"><button type="button" class="primary-button" id="stageChatSend" aria-label="ارسال پیام">ارسال</button></div></aside>';
  $("#stageChatSend").addEventListener("click",sendStageChat);
  $("#stageChatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendStageChat()}});
 }
@@ -737,13 +747,16 @@ function updateStageRoom(stage){
  const manage=stage.can_manage,meId=state.me?.id;
  const speakers=stage.speakers||[],hands=stage.hands||[];
  const speakersEl=$("#stageSpeakers");
- speakersEl.innerHTML=speakers.length?"":"<div class='stage-placeholder'>صحنه خالی است؛ منتظر مدیرها…</div>";
+ speakersEl.innerHTML=speakers.length?"":"<div class='stage-placeholder'>هنوز کسی روی صحنه نیست.</div>";
+ const members=(state.activeServerData?.members||[]).filter(m=>!speakers.some(sp=>sp.id===m.id));
+ $("#stageMemberCount").textContent=faNum((state.activeServerData?.members||[]).length)+" عضو حاضر";
+ $("#stageAudience").innerHTML=members.map(m=>'<div class="stage-audience-member">'+(m.avatar_data?'<img src="'+m.avatar_data+'" alt="">':'<span>'+escapeHTML((m.display_name||m.username||"?").slice(0,1).toUpperCase())+'</span>')+'<b>'+escapeHTML(m.display_name||m.username)+'</b>'+(m.online?'<i class="presence-dot"></i>':'<i class="presence-dot off"></i>')+'</div>').join("")||'<div class="stage-placeholder">هنوز عضوی در فهرست نیست.</div>';
  speakers.forEach((sp,i)=>{
   const lead=i===0;
   const card=document.createElement("div");card.className="stage-speaker"+(lead?" lead":"")+(sp.id===meId?" me":"")+(sp.muted?" muted":"");card.style.animationDelay=(i*60)+"ms";
   const tools=[];
   if(manage&&sp.id!==meId){
-   tools.push('<button type="button" class="stage-ctl'+(sp.muted?" on":"")+'" data-stage-mute="'+sp.id+'" title="'+(sp.muted?"وصل کردن میکروفون":"قطع کردن ویس")+'">'+(sp.muted?"🔇":"🎙")+"</button>");
+   tools.push('<button type="button" class="stage-ctl'+(sp.muted?" on":"")+'" data-stage-mute="'+sp.id+'" title="'+(sp.muted?"وصل کردن میکروفون":"قطع کردن ویس")+'">'+(sp.muted?"میکروفون قطع":"میکروفون فعال")+"</button>");
    tools.push('<button type="button" class="stage-kick" data-stage-remove="'+sp.id+'" title="پایین آوردن از صحنه">✕</button>');
   }
   card.innerHTML='<span class="speaker-orb">'+(sp.avatar_data?'<img src="'+sp.avatar_data+'" alt="">':escapeHTML((sp.display_name||sp.username||"?").slice(0,1).toUpperCase()))+'</span><span class="speaker-live-bars"><i></i><i></i><i></i><i></i><i></i></span><b>'+escapeHTML(sp.display_name||sp.username)+"</b><small>"+(lead?"مدیر صحنه":"روی صحنه")+(sp.muted?" · بی‌صدا":"")+"</small>"+tools.join("");
@@ -763,27 +776,27 @@ function updateStageRoom(stage){
  const controls=$("#stageControls");controls.innerHTML="";
  if(stage.am_on_stage){
   const micBtn=document.createElement("button");micBtn.type="button";micBtn.className="secondary-button stage-cta"+(state.stageStream.micMuted?" danger":"");
-  micBtn.textContent=state.stageStream.micMuted?"وصل کردن میکروفون 🎙":"قطع کردن ویس 🔇";
+  micBtn.textContent=state.stageStream.micMuted?"وصل کردن میکروفون":"قطع کردن میکروفون";
   micBtn.addEventListener("click",()=>toggleStageMic());
   controls.append(micBtn);
   const camBtn=document.createElement("button");camBtn.type="button";camBtn.className="secondary-button stage-cta";
   const camActive=stage.camera_user&&stage.camera_user.id===meId;
-  camBtn.textContent=camActive?"خاموش کردن دوربین 📷":"روشن کردن دوربین 📸";
+  camBtn.textContent=camActive?"خاموش کردن دوربین":"روشن کردن دوربین";
   camBtn.addEventListener("click",()=>stageAction(camActive?"camera_off":"camera_on"));
   controls.append(camBtn);
   const leave=document.createElement("button");leave.type="button";leave.className="primary-button stage-cta leave";leave.textContent="ترک صحنه";
   leave.addEventListener("click",()=>stageAction("leave"));controls.append(leave);
  }else if(stage.can_join){
-  const join=document.createElement("button");join.type="button";join.className="primary-button stage-cta";join.textContent="رفتن روی صحنه 🎙";
+  const join=document.createElement("button");join.type="button";join.className="primary-button stage-cta";join.textContent="رفتن روی صحنه";
   join.addEventListener("click",()=>stageAction("join"));controls.append(join);
  }else{
   const hand=document.createElement("button");hand.type="button";hand.className="secondary-button stage-cta";
-  hand.textContent=stage.my_hand?"پایین آوردن دست ✋":"بلند کردن دست ✋";
+  hand.textContent=stage.my_hand?"پایین آوردن دست":"بلند کردن دست";
   hand.addEventListener("click",()=>stageAction(stage.my_hand?"hand_down":"hand_up"));controls.append(hand);
  }
  if(manage){
   const lock=document.createElement("button");lock.type="button";lock.className="secondary-button stage-cta"+(stage.chat_locked?" danger":"");
-  lock.textContent=stage.chat_locked?"باز کردن چت صحنه 💬":"بستن چت صحنه 🔒";
+  lock.textContent=stage.chat_locked?"باز کردن چت صحنه":"بستن چت صحنه";
   lock.addEventListener("click",()=>stageAction(stage.chat_locked?"unlock_chat":"lock_chat"));
   controls.append(lock);
  }
@@ -831,12 +844,12 @@ async function ensureStageStream(stage){
  if(shouldRecord&&!s.recorder)startStageRecording();
  if((!shouldRecord||(stage.am_on_stage&&stage.am_muted))&&s.recorder)stopStageRecording();
  const shouldPoll=!s.timer;
- if(shouldPoll){s.timer=setInterval(()=>{if(state.channel&&state.activeChannel&&(state.activeChannel.kind||"text")==="stage")pollStageStream();else stopStageStream()},2500);pollStageStream()}
+ if(shouldPoll){s.timer=setInterval(()=>{if(state.channel&&state.activeChannel&&(state.activeChannel.kind||"text")==="stage")pollStageStream();else stopStageStream()},1000);pollStageStream()}
  const cam=stage.camera_user;
  const myCam=cam&&cam.id===meId;
  if(myCam&&!s.camTimer)startStageCamera();
  if(!myCam&&s.camTimer)stopStageCamera();
- state.stageSpeakers=speakers;
+ state.stageSpeakers=stage.speakers||[];
 }
 async function pollStageStream(){
  if(!state.channel)return;
@@ -916,7 +929,7 @@ function startStageCamera(){
    const data=canvas.toDataURL("image/jpeg",0.55);
    if(data.length>150000)return;
    api("/api/channels/"+state.channel+"/stage/stream/",{method:"POST",body:JSON.stringify({kind:"frame",data})}).catch(()=>{});
-  },1300);
+  },650);
  }).catch(()=>toast("دسترسی به دوربین داده نشد.","error"));
 }
 function renderServerInfo(server){
