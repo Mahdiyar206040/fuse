@@ -791,8 +791,8 @@ function updateStageRoom(stage){
  const speakers=stage.speakers||[],hands=stage.hands||[];
  const speakersEl=$("#stageSpeakers");
  speakersEl.innerHTML=speakers.length?"":"<div class='stage-placeholder'>هنوز کسی روی صحنه نیست.</div>";
- const members=(state.activeServerData?.members||[]).filter(m=>m.online&&!speakers.some(sp=>sp.id===m.id));
- $("#stageMemberCount").textContent=faNum(members.length+speakers.length)+" عضو آنلاین";
+ const members=stage.audience||[];
+ $("#stageMemberCount").textContent=faNum(members.length+speakers.length)+" نفر در استیج";
  $("#stageAudience").innerHTML=members.map(m=>'<div class="stage-audience-member">'+(m.avatar_data?'<img src="'+m.avatar_data+'" alt="">':'<span>'+escapeHTML((m.display_name||m.username||"?").slice(0,1).toUpperCase())+'</span>')+'<b>'+escapeHTML(m.display_name||m.username)+'</b>'+(m.online?'<i class="presence-dot"></i>':'<i class="presence-dot off"></i>')+'</div>').join("")||'<div class="stage-placeholder">هنوز عضوی در فهرست نیست.</div>';
  speakers.forEach((sp,i)=>{
   const lead=i===0;
