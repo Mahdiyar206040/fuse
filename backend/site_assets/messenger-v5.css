@@ -1,5 +1,7 @@
 /* FUSE v5 — layout, stage room, media and profile refinements */
-#settings.page{height:calc(100dvh - 62px);overflow:hidden;min-height:0}
+#settings.page{height:calc(100dvh - 62px);overflow:hidden;min-height:0;display:flex;flex-direction:column}
+#settings.page>.page-heading{flex:none;margin-bottom:0}
+#settings .settings-shell{height:auto;flex:1;min-height:0}
 #settings .settings-shell{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.35) transparent;padding-bottom:34px}
 #settings .settings-layout{min-height:0;overflow:visible}
 #settings .settings-tabs{position:sticky;top:0;z-index:3;max-height:calc(100dvh - 90px);overflow-y:auto;scrollbar-width:thin}
@@ -10,6 +12,8 @@
 #settings .self-preview-badges{min-height:24px}
 @media(max-width:800px){
  #settings.page{height:calc(100dvh - 56px)}
+ #settings.page>.page-heading{padding:10px 14px 0}
+ #settings .settings-shell{flex:1;height:auto;min-height:0}
  #settings .settings-shell{display:flex;flex-direction:column;gap:12px;height:100%;overflow-y:auto;padding:12px 10px 28px}
  #settings .settings-tabs{position:sticky;top:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;overflow:visible;background:var(--panel);z-index:5}
  #settings .settings-layout{width:100%;overflow:visible}
