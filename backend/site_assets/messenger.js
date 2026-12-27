@@ -214,7 +214,7 @@ function extraHTML(m){
   return '<div class="msg-extra location-card"><div class="location-pin">📍</div><div><b>'+escapeHTML(x.label||"موقعیت مکانی")+'</b><small>'+x.lat+" ، "+x.lng+'</small><a href="'+mapUrl+'" target="_blank" rel="noopener">مشاهده روی نقشه ↗</a></div></div>';
  }
  if(x.type==="music"){
-  return '<div class="msg-extra music-card" data-music-id="'+m.id+'"><span class="music-cover">🎵</span><div class="music-info"><b>'+escapeHTML(x.title)+'</b><small>'+escapeHTML(x.artist||"هنرمند ناشناس")+'</small></div><button type="button" class="voice-play music-play" data-music-play="'+m.id+'" aria-label="پخش موزیک">▶</button></div>';
+  return '<div class="msg-extra music-card" data-music-id="'+m.id+'"><span class="music-cover" aria-hidden="true"></span><div class="music-info"><b>'+escapeHTML(x.title)+'</b><small>'+escapeHTML(x.artist||"هنرمند ناشناس")+'</small></div><button type="button" class="voice-play music-play" data-music-play="'+m.id+'" aria-label="پخش موزیک">▶</button></div>';
  }
  return"";
 }
@@ -1402,7 +1402,7 @@ async function openUserProfile(userId){
  try{
   const d=await api("/api/users/"+userId+"/profile/"),p=d.profile,root=$("#userProfileContent");
   state.badgeTarget=p;
-  root.innerHTML='<div class="user-profile-banner" style="'+(p.banner_data?'background-image:url(&quot;'+p.banner_data+'&quot;)':"")+'"></div><div class="user-profile-main"><div class="user-profile-avatar'+(p.online?" online":"")+'">'+(p.avatar_data?'<img src="'+p.avatar_data+'" alt="">':escapeHTML((p.display_name||p.username||"?").slice(0,1).toUpperCase()))+'<i class="presence-dot'+(p.online?"":" off")+'"></i></div><div class="user-profile-name"><h2>'+escapeHTML(p.display_name||p.username)+'</h2><span>@'+escapeHTML(p.username)+"</span></div>"+badgeStrip(p.badges)+'<button type="button" class="text-button badges-open" data-badge-info="x">✦ دیدن همهٔ نشان‌ها</button><div class="user-profile-bio">'+escapeHTML(p.bio||"هنوز توضیحی برای این پروفایل ثبت نشده.")+"</div>"+(p.status_text?'<div class="user-profile-status">'+escapeHTML(p.status_text)+"</div>":"")+"</div>";
+  root.innerHTML='<div class="user-profile-banner" style="'+(p.banner_data?'background-image:url(&quot;'+p.banner_data+'&quot;)':"")+'"></div><div class="user-profile-main"><div class="user-profile-avatar'+(p.online?" online":"")+'">'+(p.avatar_data?'<img src="'+p.avatar_data+'" alt="">':escapeHTML((p.display_name||p.username||"?").slice(0,1).toUpperCase()))+'<i class="presence-dot'+(p.online?"":" off")+'"></i></div><div class="user-profile-name"><h2>'+escapeHTML(p.display_name||p.username)+'</h2><span>@'+escapeHTML(p.username)+"</span></div>"+badgeStrip(p.badges)+'<div class="user-profile-bio">'+escapeHTML(p.bio||"هنوز توضیحی برای این پروفایل ثبت نشده.")+"</div>"+(p.status_text?'<div class="user-profile-status">'+escapeHTML(p.status_text)+"</div>":"")+"</div>";
   $("#userProfileModal").hidden=false;
  }catch(e){toast(messageFor(e),"error")}
 }
