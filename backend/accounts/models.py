@@ -148,6 +148,7 @@ class Channel(models.Model):
     stage_chat_locked = models.BooleanField(default=False)
     stage_muted = models.JSONField(default=list, blank=True)
     stage_camera_user = models.IntegerField(null=True, blank=True)
+    stage_viewers = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
