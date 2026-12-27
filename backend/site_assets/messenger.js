@@ -409,22 +409,22 @@ $("#attachFile").addEventListener("change",e=>{
 });
 async function readAudioTags(file){
  const result={title:"",artist:""};
- if(!file||!(/\\.mp3$/i.test(file.name)||file.type==="audio/mpeg"))return result;
- try{const bytes=new Uint8Array(await file.slice(0,512000).arrayBuffer());if(bytes.length<10||String.fromCharCode(...bytes.slice(0,3))!=="ID3")return result;const size=((bytes[6]&127)<<21)|((bytes[7]&127)<<14)|((bytes[8]&127)<<7)|(bytes[9]&127);let p=10,end=Math.min(bytes.length,10+size);while(p+10<=end){const id=String.fromCharCode(...bytes.slice(p,p+4));if(!id.trim())break;const n=((bytes[p+4]&127)<<21)|((bytes[p+5]&127)<<14)|((bytes[p+6]&127)<<7)|(bytes[p+7]&127);if(n<=0||p+10+n>end)break;if(id==="TIT2"||id==="TPE1"){let value="";try{const enc=bytes[p+10];value=new TextDecoder(enc===1?"utf-16":enc===2?"utf-16be":"utf-8").decode(bytes.slice(p+11,p+10+n)).replace(/\\0/g,"").trim()}catch(e){}if(id==="TIT2")result.title=value;else result.artist=value}p+=10+n}}catch(e){}return result;
+ if(!file||!(/\.mp3$/i.test(file.name)||file.type==="audio/mpeg"))return result;
+ try{const bytes=new Uint8Array(await file.slice(0,512000).arrayBuffer());if(bytes.length<10||String.fromCharCode(...bytes.slice(0,3))!=="ID3")return result;const size=((bytes[6]&127)<<21)|((bytes[7]&127)<<14)|((bytes[8]&127)<<7)|(bytes[9]&127);let p=10,end=Math.min(bytes.length,10+size);while(p+10<=end){const id=String.fromCharCode(...bytes.slice(p,p+4));if(!id.trim())break;const n=((bytes[p+4]&127)<<21)|((bytes[p+5]&127)<<14)|((bytes[p+6]&127)<<7)|(bytes[p+7]&127);if(n<=0||p+10+n>end)break;if(id==="TIT2"||id==="TPE1"){let value="";try{const enc=bytes[p+10];value=new TextDecoder(enc===1?"utf-16":enc===2?"utf-16be":"utf-8").decode(bytes.slice(p+11,p+10+n)).replace(/\0/g,"").trim()}catch(e){}if(id==="TIT2")result.title=value;else result.artist=value}p+=10+n}}catch(e){}return result;
 }
 async function sendMusicMessage(file){
  if(file.size>1000000){toast("حجم موزیک باید کمتر از ۱ مگابایت باشد.","error");return}
  const typedTitle=String(new FormData($("#modalForm")).get("title")||"").trim();
  const typedArtist=String(new FormData($("#modalForm")).get("artist")||"").trim();
  const tags=await readAudioTags(file);
- const title=typedTitle||tags.title||file.name.replace(/\\.[^.]+$/,"");
+ const title=typedTitle||tags.title||file.name.replace(/\.[^.]+$/,"");
  const artist=typedArtist||tags.artist||"";
  closeModal();
  const reader=new FileReader();
  reader.onload=async()=>{
   state.pendingExtra={type:"music",title:title||file.name.replace(/\.[^.]+$/,""),artist};
   state.pendingAttachment={kind:"audio",data:reader.result,name:file.name};
-  try{await submitComposerSend()}catch(error){toast(messageFor(error),"error")}
+  try{await submitComposerSend();const sent=[...(state.currentMessages||[])].reverse().find(m=>m.extra?.type==="music");if(sent)playMusicTrack(sent)}catch(error){toast(messageFor(error),"error")}
  };
  reader.readAsDataURL(file);
 }
@@ -953,7 +953,7 @@ function renderSidebarMembers(server){
  const list=$("#sidebarMemberList");list.innerHTML="";
  (server.members||[]).forEach(m=>{
   const row=document.createElement("button");row.type="button";row.className="sidebar-member"+(m.online?" online":"");
-  row.innerHTML='<i class="sm-avatar">'+(m.avatar_data?'<img src="'+m.avatar_data+'" alt="">':escapeHTML((m.display_name||m.username||"?").slice(0,1).toUpperCase()))+"</i><span><b>"+escapeHTML(m.display_name||m.username)+"</b>"+(m.role_name?'<small style="color:'+escapeHTML(m.role_color||"var(--muted)")+'">'+escapeHTML(m.role_name)+"</small>":"")+"</span>"+(m.role==="owner"?'<em class="sm-owner">👑</em>':"")+(m.online?'<i class="presence-dot"></i>':'<i class="presence-dot off"></i>');
+  row.innerHTML='<i class="sm-avatar">'+(m.avatar_data?'<img src="'+m.avatar_data+'" alt="">':escapeHTML((m.display_name||m.username||"?").slice(0,1).toUpperCase()))+"</i><span><b>"+escapeHTML(m.display_name||m.username)+"</b>"+((m.role_names||[]).length?'<small style="color:'+escapeHTML(m.role_color||"var(--muted)")+'">'+escapeHTML(m.role_names.join(" · "))+"</small>":(m.role_name?'<small style="color:'+escapeHTML(m.role_color||"var(--muted)")+'">'+escapeHTML(m.role_name)+"</small>":""))+"</span>"+(m.role==="owner"?'<em class="sm-owner">👑</em>':"")+(m.online?'<i class="presence-dot"></i>':'<i class="presence-dot off"></i>');
   row.addEventListener("click",()=>openUserProfile(m.id));
   row.addEventListener("contextmenu",e=>{
    e.preventDefault();
