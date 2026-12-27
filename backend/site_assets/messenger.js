@@ -345,7 +345,7 @@ $("#lightbox").addEventListener("click",e=>{if(e.target===$("#lightbox")||e.targ
 async function loadMessages(){if(!state.conversation)return;try{const d=await api("/api/conversations/"+state.conversation+"/messages/");drawMessages(d.messages)}catch(e){toast(messageFor(e),"error")}}
 async function loadChannelMessages(){
  if(!state.channel)return;
- try{const d=await api("/api/channels/"+state.channel+"/messages/?stream_after="+state.stageStream.lastSeq);drawMessages(d.messages);if(d.stage){updateStageRoom(d.stage);showStageFrame(d.stage.frame);if((d.stage.stream||[]).length&&!state.stageStream.lastSeq){const meId=state.me?.id;let last=0;(d.stage.stream||[]).forEach(c=>{if(c.seq>last)last=c.seq;if(c.user_id!==meId)state.stageStream.queue.push(c.data)});state.stageStream.lastSeq=last;playStageQueue()}}}catch(e){if(e.message==="topic_no_access"){toast(messageFor(e),"error");const fresh=state.activeServerData;const next=(fresh?.channels||[]).find(c=>c.id!==state.channel);if(next)openChannel(next,fresh);else{state.channel=null;$("#composerWrap").hidden=true}}else toast(messageFor(e),"error")}
+ try{const d=await api("/api/channels/"+state.channel+"/messages/?stream_after="+state.stageStream.lastSeq);drawMessages(d.messages);if(d.stage){renderStageChatMessages(d.messages||[]);updateStageRoom(d.stage);showStageFrame(d.stage.frame);if((d.stage.stream||[]).length&&!state.stageStream.lastSeq){const meId=state.me?.id;let last=0;(d.stage.stream||[]).forEach(c=>{if(c.seq>last)last=c.seq;if(c.user_id!==meId)state.stageStream.queue.push(c.data)});state.stageStream.lastSeq=last;playStageQueue()}}}catch(e){if(e.message==="topic_no_access"){toast(messageFor(e),"error");const fresh=state.activeServerData;const next=(fresh?.channels||[]).find(c=>c.id!==state.channel);if(next)openChannel(next,fresh);else{state.channel=null;$("#composerWrap").hidden=true}}else toast(messageFor(e),"error")}
 }
 function showStageFrame(frame){
  const img=$("#stageCameraFrame");if(!img)return;
@@ -707,7 +707,7 @@ function openChannel(channel,server){
  stopStageStream();state.navigationToken++;clearInlineEdit();resetReply();resetAttachment();
  state.channel=channel.id;state.activeChannel=channel;state.conversation=null;state.currentMessages=[];
  $(".app-shell").classList.add("server-mode");$("#serverSidebar").hidden=false;$("#chat").classList.add("server-selected");
- $("#serverWelcome").hidden=true;$("#emptyChat").hidden=true;$("#composerWrap").hidden=false;
+ $("#serverWelcome").hidden=true;$("#emptyChat").hidden=true;$("#composerWrap").hidden=channel.kind==="stage";$("#chat").classList.toggle("stage-layout",channel.kind==="stage");
  $$("#channelList .channel-link").forEach(button=>button.classList.toggle("active",Number(button.dataset.channelId)===Number(channel.id)));
  const title=server.name+" / "+channel.name;
  $("#sideTitle").textContent=server.name;$("#context").textContent=title;$("#contextType").textContent=channel.kind==="news"?"/ تاپیک خبر":(channel.kind==="stage"?"/ تاپیک استیج — صحنهٔ زنده":"/ تاپیک متنی");
@@ -728,6 +728,9 @@ function renderStageSkeleton(){
   +'<aside class="stage-chat"><header><b>گفتگوی استیج</b><small>پیام‌های کوتاه اعضا</small></header><div class="stage-chat-note" id="stageChatNote" hidden></div><div class="stage-chat-row"><input id="stageChatInput" maxlength="4000" placeholder="پیام بنویس…"><button type="button" class="primary-button" id="stageChatSend" aria-label="ارسال پیام">ارسال</button></div></aside>';
  $("#stageChatSend").addEventListener("click",sendStageChat);
  $("#stageChatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendStageChat()}});
+}
+function renderStageChatMessages(messages){
+ const log=$("#stageChatLog");if(!log)return;const rows=(messages||[]).slice(-30);log.innerHTML=rows.map(m=>'<div class="stage-chat-message"><b>'+escapeHTML(m.sender?.display_name||m.sender?.username||"عضو")+"</b><p>"+escapeHTML(m.content||"")+"</p></div>").join("");log.scrollTop=log.scrollHeight;
 }
 async function sendStageChat(){
  const input=$("#stageChatInput");const content=input.value.trim();if(!content)return;
@@ -860,7 +863,7 @@ async function pollStageStream(){
   if(d.messages&&d.messages.length&&rows.length&&d.messages[d.messages.length-1].id!==rows[rows.length-1].id){
    const known=new Set(rows.map(m=>m.id));
    const fresh=d.messages.filter(m=>!known.has(m.id));
-   if(fresh.length){drawMessages(d.messages)}
+   if(fresh.length){drawMessages(d.messages);if(d.stage)renderStageChatMessages(d.messages)}
   }
   const chunks=(d.stage&&d.stage.stream)||[];
   const meId=state.me?.id;
