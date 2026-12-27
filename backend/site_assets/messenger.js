@@ -679,18 +679,18 @@ function myPerm(perm){
  const me=state.me;
  return (server.members||[]).some(mm=>mm.id===me?.id&&mm.is_admin);
 }
-function myRoleId(server){
- const me=state.me;if(!me||!server)return null;
- const m=(server.members||[]).find(mm=>mm.id===me.id);
- return m?m.role_id:null;
+function myRoleIds(server){
+ const me=state.me;if(!me||!server)return [];
+ const member=(server.members||[]).find(mm=>mm.id===me.id);
+ return member?(member.role_ids||((member.role_id!=null)?[member.role_id]:[])).map(Number):[];
 }
 function canSendTopic(channel,server){
  if(!channel)return false;
  if(myPerm("manage_channels"))return true;
  if((channel.kind||"text")==="news")return myPerm("post_news");
- const roleKey=myRoleId(server)?String(myRoleId(server)):null;
- const override=roleKey&&channel.perm_overrides?(channel.perm_overrides[roleKey]||channel.perm_overrides[Number(roleKey)]):null;
- if(override&&override.send===false)return false;
+ const roleKeys=myRoleIds(server).map(String);
+ const denied=roleKeys.some(key=>channel.perm_overrides?.[key]?.send===false);
+ if(denied)return false;
  return (channel.kind||"text")==="text";
 }
 function applyComposerForChannel(channel){
@@ -1220,21 +1220,25 @@ function renderSSMembers(server){
  const panel=$('[data-ss-panel="members"]');
  const members=server.members||[],roles=server.roles||[];
  const canManage=myPerm("manage_members");
- panel.innerHTML='<header class="ss-panel-head"><div><b>اعضا</b><small>'+faNum(server.member_count)+" نفر در سرور؛ نقش هر عضو را از این‌جا تنظیم کن.</small></div><span class=\"ss-pill\">MEMBERS</span></header>"+
+ panel.innerHTML='<header class="ss-panel-head"><div><b>اعضا</b><small>'+faNum(server.member_count)+" نفر در سرور؛ هر عضو می‌تواند چند نقش هم‌زمان داشته باشد.</small></div><span class=\"ss-pill\">MEMBERS</span></header>"+
  '<div class="ss-member-list">'+members.map(m=>{
   const avatar=m.avatar_data?'<img src="'+m.avatar_data+'" alt="">':escapeHTML((m.display_name||m.username||"?").slice(0,1).toUpperCase());
+  const assigned=(m.role_ids||((m.role_id!=null)?[m.role_id]:[])).map(Number);
   const badge=m.role==="owner"?'<em class="ss-member-owner">سازنده</em>':"";
   const controls=canManage&&m.role!=="owner"
-   ?'<select class="ss-role-select" data-membership-id="'+m.membership_id+'"><option value="">بدون نقش</option>'+roles.map(r=>'<option value="'+r.id+'"'+(m.role_id===r.id?" selected":"")+'>'+escapeHTML(r.name)+'</option>').join("")+"</select>"
-   :(m.role_name?'<em class="ss-role-tag" style="color:'+escapeHTML(m.role_color||"var(--muted)")+'">'+escapeHTML(m.role_name)+"</em>":'<em class="ss-role-tag muted">عضو</em>');
+   ?'<details class="ss-role-multi"><summary>'+ (assigned.length?faNum(assigned.length)+" نقش انتخاب‌شده":"انتخاب نقش‌ها")+'</summary><div class="ss-role-multi-options">'+roles.map(r=>'<label><input type="checkbox" data-member-role="'+r.id+'" '+(assigned.includes(Number(r.id))?"checked":"")+'><span style="color:'+escapeHTML(r.color)+'">'+escapeHTML(r.name)+'</span></label>').join("")+'</div><button type="button" class="text-button ss-role-apply" data-apply-roles="'+m.membership_id+'">ذخیره نقش‌ها</button></details>'
+   :(m.role_names?.length?'<div class="ss-role-tags">'+m.role_names.map((name,i)=>'<em class="ss-role-tag" style="color:'+escapeHTML(m.role_colors?.[i]||"var(--muted)")+'">'+escapeHTML(name)+'</em>').join("")+'</div>':'<em class="ss-role-tag muted">عضو</em>');
   return '<div class="ss-member-row'+(m.online?" online":"")+'"><i class="ss-member-avatar">'+avatar+'</i><div class="ss-member-info"><b>'+escapeHTML(m.display_name||m.username)+'</b><small>@'+escapeHTML(m.username)+"</small></div>"+badge+controls+"</div>";
  }).join("")+"</div>"+
  (canManage&&(server.bans||[]).length?'<div class="ss-bans"><b>کاربران بن‌شده</b>'+(server.bans||[]).map(b=>'<div class="ss-ban-row"><span>@'+escapeHTML(b.username)+(b.reason?'<small> — '+escapeHTML(b.reason)+"</small>":"")+'</span><button type="button" class="text-button" data-unban-id="'+b.id+'">رفع بن</button></div>').join("")+"</div>":"");
  if(canManage){
-  panel.querySelectorAll(".ss-role-select").forEach(select=>select.addEventListener("change",async()=>{
-   try{await api("/api/servers/"+state.activeServer+"/members/"+select.dataset.membershipId+"/role/",{method:"PATCH",body:JSON.stringify({role_id:select.value?Number(select.value):null})});
-    toast("نقش عضو به‌روزرسانی شد.","success");await refreshServerCache();renderSSMembers(state.activeServerData);
-   }catch(error){toast(messageFor(error),"error")}
+  panel.querySelectorAll("[data-apply-roles]").forEach(button=>button.addEventListener("click",async()=>{
+   const details=button.closest(".ss-role-multi");
+   const role_ids=[...details.querySelectorAll('input[data-member-role]:checked')].map(input=>Number(input.dataset.memberRole));
+   button.disabled=true;
+   try{await api("/api/servers/"+state.activeServer+"/members/"+button.dataset.applyRoles+"/role/",{method:"PATCH",body:JSON.stringify({role_ids})});
+    toast("نقش‌های عضو به‌روزرسانی شد.","success");await refreshServerCache();renderSSMembers(state.activeServerData);
+   }catch(error){toast(messageFor(error),"error")}finally{button.disabled=false}
   }));
   panel.querySelectorAll("[data-unban-id]").forEach(btn=>btn.addEventListener("click",async()=>{
    try{await api("/api/servers/"+state.activeServer+"/bans/"+btn.dataset.unbanId+"/unban/",{method:"POST",body:"{}"});toast("بن برداشته شد.","success");await refreshServerCache();renderSSMembers(state.activeServerData)}catch(error){toast(messageFor(error),"error")}
