@@ -1036,7 +1036,7 @@ def _stage_payload(channel, request):
             "my_hand": uid in hand_ids,
             "can_join": can_manage,
             "can_manage": can_manage,
-            "can_speak_text": can_manage or (am_speaker and uid not in muted_ids and not channel.stage_chat_locked)}
+            "can_speak_text": can_manage or not channel.stage_chat_locked}
 
 
 def _latest_stage_frame(channel):
@@ -1216,10 +1216,8 @@ def api_channel_send(request, channel_id):
             return _json_error("topic_post_restricted", 403)
     elif channel.kind == "stage":
         can_manage, _m = _server_can(request.user, channel.server, "manage_stage")
-        speakers = [int(pk) for pk in (channel.stage_speakers or [])]
-        muted = [int(pk) for pk in (channel.stage_muted or [])]
-        speaker_ok = request.user.id in speakers and request.user.id not in muted and not channel.stage_chat_locked
-        if not (can_manage or speaker_ok) or not _member_can_send_channel(channel, member):
+        chat_allowed = can_manage or not channel.stage_chat_locked
+        if not chat_allowed or not _member_can_send_channel(channel, member):
             return _json_error("topic_post_restricted", 403)
     else:
         if not _member_can_send_channel(channel, member):
@@ -1502,7 +1500,9 @@ def api_server_member_role(request, server_id, member_id):
     # Keep the first role mirrored for older clients and data consumers.
     membership.role_ref = roles[0] if roles else None
     membership.save(update_fields=["role_ref"])
-    return JsonResponse({"ok": True, "role_ids": [role.pk for role in roles],
+    return JsonResponse({"ok": True, "role_id": roles[0].pk if roles else None,
+                         "role_ids": [role.pk for role in roles],
+                         "role": _role_payload(roles[0]) if roles else None,
                          "roles": [_role_payload(role) for role in roles]})
 
 
