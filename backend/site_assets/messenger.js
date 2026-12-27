@@ -1227,7 +1227,7 @@ function renderSSMembers(server){
   const avatar=m.avatar_data?'<img src="'+m.avatar_data+'" alt="">':escapeHTML((m.display_name||m.username||"?").slice(0,1).toUpperCase());
   const assigned=(m.role_ids||((m.role_id!=null)?[m.role_id]:[])).map(Number);
   const badge=m.role==="owner"?'<em class="ss-member-owner">سازنده</em>':"";
-  const controls=canManage
+  const controls=canManage&&m.role!=="owner"
    ?'<details class="ss-role-multi"><summary>'+ (assigned.length?faNum(assigned.length)+" نقش انتخاب‌شده":"انتخاب نقش‌ها")+'</summary><div class="ss-role-multi-options">'+roles.map(r=>'<label><input type="checkbox" data-member-role="'+r.id+'" '+(assigned.includes(Number(r.id))?"checked":"")+'><span style="color:'+escapeHTML(r.color)+'">'+escapeHTML(r.name)+'</span></label>').join("")+'</div><button type="button" class="text-button ss-role-apply" data-apply-roles="'+m.membership_id+'">ذخیره نقش‌ها</button></details>'
    :(m.role_names?.length?'<div class="ss-role-tags">'+m.role_names.map((name,i)=>'<em class="ss-role-tag" style="color:'+escapeHTML(m.role_colors?.[i]||"var(--muted)")+'">'+escapeHTML(name)+'</em>').join("")+'</div>':'<em class="ss-role-tag muted">عضو</em>');
   return '<div class="ss-member-row'+(m.online?" online":"")+'"><i class="ss-member-avatar">'+avatar+'</i><div class="ss-member-info"><b>'+escapeHTML(m.display_name||m.username)+'</b><small>@'+escapeHTML(m.username)+"</small></div>"+badge+controls+"</div>";
