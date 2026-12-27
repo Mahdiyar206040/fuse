@@ -90,3 +90,5 @@
 .ss-role-tags .ss-role-tag{margin:0}
 .ss-member-row{align-items:center}
 @media(max-width:600px){.ss-role-multi{max-width:150px}.ss-role-multi-options{width:190px}}
+
+.ss-role-modal-options{position:static;width:100%;max-height:260px;box-shadow:none;background:var(--panel2);border-radius:12px}
