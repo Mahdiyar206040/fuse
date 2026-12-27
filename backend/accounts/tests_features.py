@@ -38,16 +38,21 @@ class RolesTopicsPasswordTests(TestCase):
         created = self.post_json(f"/api/servers/{self.server_id}/roles/", {"name": "هکر"})
         self.assertEqual(created.status_code, 403)
 
-    def test_role_can_be_assigned_to_member_and_revoked(self):
-        role_id = self.post_json(f"/api/servers/{self.server_id}/roles/", {"name": "رویدادگذار", "color": "#4adebb"}).json()["role"]["id"]
+    def test_multiple_roles_can_be_assigned_to_member_and_revoked(self):
+        first_id = self.post_json(f"/api/servers/{self.server_id}/roles/", {"name": "رویدادگذار", "color": "#4adebb"}).json()["role"]["id"]
+        second_id = self.post_json(f"/api/servers/{self.server_id}/roles/", {"name": "نویسنده", "color": "#38bdf8"}).json()["role"]["id"]
         membership_id = ServerMember.objects.get(server=self.server, user=self.member).pk
-        assigned = self.patch_json(f"/api/servers/{self.server_id}/members/{membership_id}/role/", {"role_id": role_id})
+        assigned = self.patch_json(f"/api/servers/{self.server_id}/members/{membership_id}/role/", {"role_ids": [first_id, second_id]})
         self.assertEqual(assigned.status_code, 200)
+        self.assertEqual(set(assigned.json()["role_ids"]), {first_id, second_id})
         membership = ServerMember.objects.get(pk=membership_id)
-        self.assertEqual(membership.role_ref_id, role_id)
-        revoked = self.patch_json(f"/api/servers/{self.server_id}/members/{membership_id}/role/", {"role_id": None})
+        self.assertEqual(membership.role_ref_id, first_id)
+        self.assertEqual(set(membership.roles.values_list("id", flat=True)), {first_id, second_id})
+        revoked = self.patch_json(f"/api/servers/{self.server_id}/members/{membership_id}/role/", {"role_ids": []})
         self.assertEqual(revoked.status_code, 200)
-        self.assertIsNone(ServerMember.objects.get(pk=membership_id).role_ref)
+        membership.refresh_from_db()
+        self.assertIsNone(membership.role_ref)
+        self.assertFalse(membership.roles.exists())
 
     def test_owner_membership_role_is_locked(self):
         membership_id = ServerMember.objects.get(server=self.server, user=self.owner).pk
@@ -69,12 +74,16 @@ class RolesTopicsPasswordTests(TestCase):
         denied = self.post_json(f"/api/channels/{channel.pk}/send/", {"content": "سلام"})
         self.assertEqual(denied.status_code, 403)
 
-    def test_stage_topic_blocks_regular_members(self):
+    def test_stage_chat_is_open_to_members_until_locked(self):
         created = self.post_json(f"/api/servers/{self.server_id}/channels/create/", {"name": "main-stage", "kind": "stage"})
         self.assertEqual(created.status_code, 201)
         channel = Channel.objects.get(server=self.server, name="main-stage")
         self.client.force_login(self.member)
-        denied = self.post_json(f"/api/channels/{channel.pk}/send/", {"content": "من هم هستم"})
+        allowed = self.post_json(f"/api/channels/{channel.pk}/send/", {"content": "من هم هستم"})
+        self.assertEqual(allowed.status_code, 201)
+        channel.stage_chat_locked = True
+        channel.save(update_fields=["stage_chat_locked"])
+        denied = self.post_json(f"/api/channels/{channel.pk}/send/", {"content": "چت بسته است"})
         self.assertEqual(denied.status_code, 403)
 
     def test_password_change_flow(self):
