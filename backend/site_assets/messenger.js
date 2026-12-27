@@ -742,7 +742,7 @@ function applyStageComposer(stage){
  const can=stage.can_speak_text;
  $("#stageChatInput").disabled=!can;$("#stageChatSend").disabled=!can;
  const note=$("#stageChatNote");
- if(note){note.hidden=!!can;note.textContent=stage.chat_locked?"چت صحنه توسط مدیر بسته شده است.":(stage.am_muted?"میکروفون تو توسط مدیر قطع شده است.":"فقط صحبت‌کننده‌های صحنه می‌توانند بنویسند.")}
+ if(note){note.hidden=!!can;note.textContent="چت صحنه توسط مدیر بسته شده است."}
 }
 function updateStageRoom(stage){
  const room=$("#stageRoom");if(!room)return;
