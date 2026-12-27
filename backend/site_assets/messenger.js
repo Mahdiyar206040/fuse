@@ -1402,8 +1402,10 @@ function renderSelfPreview(){
  $("#selfPreviewStatus").textContent=status;$("#selfPreviewStatus").hidden=!status;
  $("#selfPreviewBanner").style.backgroundImage=$("#profileBannerPreview").style.backgroundImage||"none";
  $("#selfPreviewAvatar").innerHTML=avatar&&!avatar.hidden&&avatar.src?'<img src="'+avatar.src+'" alt="">':escapeHTML(name.slice(0,1).toUpperCase());
- const holder=$("#selfPreviewBadges");
- if(holder)holder.innerHTML=badgeStrip(state.profile?.badges||[]);
+ const badgeHTML=badgeStrip(state.profile?.badges||[]);
+ const holder=$("#selfPreviewBadges"),settingsHolder=$("#profileBadgesSettings");
+ if(holder)holder.innerHTML=badgeHTML;
+ if(settingsHolder)settingsHolder.innerHTML=badgeHTML||'<small class="muted">هنوز نشانی دریافت نکرده‌ای.</small>';
 }
 async function openUserProfile(userId){
  try{
