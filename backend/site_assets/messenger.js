@@ -167,7 +167,7 @@ function openBadgesModal(badgeId){
  $("#badgesModalDesc").textContent="توضیح و وضعیت دریافت این نشان.";
  $("#badgesModal").hidden=false;
 }
-document.addEventListener("click",e=>{const t=e.target.closest("[data-badge-info]");if(t){e.preventDefault();openBadgesModal(t.dataset.badgeInfo)}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-badge-info]");if(t){e.preventDefault();if(!t.closest("#userProfileContent"))state.badgeTarget=null;openBadgesModal(t.dataset.badgeInfo)}});
 $("#badgesClose").addEventListener("click",()=>$("#badgesModal").hidden=true);
 $("#badgesModal").addEventListener("click",e=>{if(e.target===$("#badgesModal"))$("#badgesModal").hidden=true});
 function attachmentHTML(m){
