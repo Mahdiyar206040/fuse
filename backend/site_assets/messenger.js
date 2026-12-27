@@ -411,7 +411,41 @@ $("#attachFile").addEventListener("change",e=>{
 async function readAudioTags(file){
  const result={title:"",artist:""};
  if(!file||!(/\.mp3$/i.test(file.name)||file.type==="audio/mpeg"))return result;
- try{const bytes=new Uint8Array(await file.slice(0,512000).arrayBuffer());if(bytes.length<10||String.fromCharCode(...bytes.slice(0,3))!=="ID3")return result;const size=((bytes[6]&127)<<21)|((bytes[7]&127)<<14)|((bytes[8]&127)<<7)|(bytes[9]&127);let p=10,end=Math.min(bytes.length,10+size);while(p+10<=end){const id=String.fromCharCode(...bytes.slice(p,p+4));if(!id.trim())break;const n=((bytes[p+4]&127)<<21)|((bytes[p+5]&127)<<14)|((bytes[p+6]&127)<<7)|(bytes[p+7]&127);if(n<=0||p+10+n>end)break;if(id==="TIT2"||id==="TPE1"){let value="";try{const enc=bytes[p+10];value=new TextDecoder(enc===1?"utf-16":enc===2?"utf-16be":"utf-8").decode(bytes.slice(p+11,p+10+n)).replace(/\0/g,"").trim()}catch(e){}if(id==="TIT2")result.title=value;else result.artist=value}p+=10+n}}catch(e){}return result;
+ const decode=(data,encoding)=>{try{return new TextDecoder(encoding===1?"utf-16":encoding===2?"utf-16be":encoding===3?"utf-8":"windows-1252").decode(data).replace(/\0/g,"").trim()}catch(e){return ""}};
+ try{
+  const bytes=new Uint8Array(await file.slice(0,512000).arrayBuffer());
+  if(bytes.length>=10&&String.fromCharCode(...bytes.slice(0,3))==="ID3"){
+   const version=bytes[3],tagSize=((bytes[6]&127)<<21)|((bytes[7]&127)<<14)|((bytes[8]&127)<<7)|(bytes[9]&127);
+   let p=10,end=Math.min(bytes.length,10+tagSize);
+   while(p<end){
+    if(version===2){
+     if(p+6>end)break;
+     const id=String.fromCharCode(...bytes.slice(p,p+3)),n=(bytes[p+3]<<16)|(bytes[p+4]<<8)|bytes[p+5];
+     if(!id.trim()||n<=0||p+6+n>end)break;
+     if(id==="TT2"||id==="TP1"){const value=decode(bytes.slice(p+7,p+6+n),bytes[p+6]);if(id==="TT2")result.title=value;else result.artist=value}
+     p+=6+n;
+    }else{
+     if(p+10>end)break;
+     const id=String.fromCharCode(...bytes.slice(p,p+4));
+     if(!id.trim())break;
+     const n=version===4?(((bytes[p+4]&127)<<21)|((bytes[p+5]&127)<<14)|((bytes[p+6]&127)<<7)|(bytes[p+7]&127)):((bytes[p+4]<<24)|(bytes[p+5]<<16)|(bytes[p+6]<<8)|bytes[p+7]);
+     if(n<=0||p+10+n>end)break;
+     if(id==="TIT2"||id==="TPE1"){const value=decode(bytes.slice(p+11,p+10+n),bytes[p+10]);if(id==="TIT2")result.title=value;else result.artist=value}
+     p+=10+n;
+    }
+   }
+  }
+ }catch(e){}
+ if(!result.title||!result.artist){
+  try{
+   const tail=new Uint8Array(await file.slice(Math.max(0,file.size-128)).arrayBuffer());
+   if(tail.length===128&&String.fromCharCode(...tail.slice(0,3))==="TAG"){
+    if(!result.title)result.title=decode(tail.slice(3,33),0);
+    if(!result.artist)result.artist=decode(tail.slice(33,63),0);
+   }
+  }catch(e){}
+ }
+ return result;
 }
 async function sendMusicMessage(file){
  if(file.size>1000000){toast("حجم موزیک باید کمتر از ۱ مگابایت باشد.","error");return}
