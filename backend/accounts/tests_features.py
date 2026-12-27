@@ -79,6 +79,8 @@ class RolesTopicsPasswordTests(TestCase):
         self.assertEqual(created.status_code, 201)
         channel = Channel.objects.get(server=self.server, name="main-stage")
         self.client.force_login(self.member)
+        stage_state = self.client.get(f"/api/channels/{channel.pk}/messages/").json()["stage"]
+        self.assertEqual([viewer["id"] for viewer in stage_state["audience"]], [self.member.pk])
         allowed = self.post_json(f"/api/channels/{channel.pk}/send/", {"content": "من هم هستم"})
         self.assertEqual(allowed.status_code, 201)
         channel.stage_chat_locked = True
