@@ -465,7 +465,11 @@ async function sendMusicMessage(file){
 }
 $("#modalForm").addEventListener("submit",e=>{
  const mode=state.modal?.mode;
- if(mode==="extra-location"){
+ if(mode==="extra-music"){
+  e.preventDefault();e.stopPropagation();
+  $("#attachFile").accept="audio/mpeg,audio/mp3,audio/*";
+  $("#attachFile").click();
+ }else if(mode==="extra-location"){
   e.preventDefault();e.stopPropagation();
   const values=Object.fromEntries(new FormData(e.currentTarget).entries());
   const label=String(values.label||"").trim();
