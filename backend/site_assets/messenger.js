@@ -1083,8 +1083,9 @@ $("#memberMenu").addEventListener("click",async e=>{
  if(!myPerm("manage_members")){toast("اجازهٔ مدیریت اعضا را نداری.","error");return}
  if(action==="role"){
   state.modal={mode:"member-role",membershipId:member.membership_id,memberName:member.display_name||member.username};
-  const options=[{value:"",label:"بدون نقش"}].concat((server.roles||[]).map(r=>({value:r.id,label:r.name})));
-  showModal({title:"نقش "+(member.display_name||member.username),description:"نقش این عضو را انتخاب کن؛ رنگ نقش کنار اسمش نمایش داده می‌شود.",submit:"ثبت نقش",fields:[{name:"role_id",label:"نقش",type:"select",value:String(member.role_id||""),options}]});
+  const assigned=(member.role_ids||((member.role_id!=null)?[member.role_id]:[])).map(Number);
+  showModal({title:"نقش‌های "+(member.display_name||member.username),description:"می‌توانی چند نقش را هم‌زمان برای این عضو فعال کنی.",submit:"ذخیره نقش‌ها",fields:[]});
+  $("#modalFields").innerHTML='<div class="ss-role-multi-options ss-role-modal-options">'+(server.roles||[]).map(r=>'<label><input type="checkbox" data-modal-role="'+r.id+'" '+(assigned.includes(Number(r.id))?"checked":"")+'><span style="color:'+escapeHTML(r.color)+'">'+escapeHTML(r.name)+'</span></label>').join("")+'</div>';
  }
  else if(action==="kick"){
   state.modal={mode:"member-kick",membershipId:member.membership_id};
@@ -1371,8 +1372,9 @@ $("#modalForm").addEventListener("submit",async e=>{
    if(updated&&state.channel===channel.id){state.activeChannel=updated;applyComposerForChannel(updated)}
    toast("دسترسی‌های تاپیک ذخیره شد.","success");
   }else if(mode==="member-role"){
-   await api("/api/servers/"+state.activeServer+"/members/"+state.modal.membershipId+"/role/",{method:"PATCH",body:JSON.stringify({role_id:values.role_id?Number(values.role_id):null})});
-   closeModal();await refreshServerCache();toast("نقش عضو ثبت شد.","success");
+   const role_ids=[...$("#modalFields").querySelectorAll("[data-modal-role]:checked")].map(input=>Number(input.dataset.modalRole));
+   await api("/api/servers/"+state.activeServer+"/members/"+state.modal.membershipId+"/role/",{method:"PATCH",body:JSON.stringify({role_ids})});
+   closeModal();await refreshServerCache();toast("نقش‌های عضو ثبت شد.","success");
   }else if(mode==="member-kick"){
    await api("/api/servers/"+state.activeServer+"/members/"+state.modal.membershipId+"/kick/",{method:"POST",body:"{}"});
    closeModal();await refreshServerCache();toast("عضو از سرور کیک شد.","success");
