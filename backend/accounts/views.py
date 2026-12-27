@@ -1482,6 +1482,7 @@ def api_server_member_role(request, server_id, member_id):
     if not allowed: return _json_error("permission_denied", 403)
     membership = ServerMember.objects.filter(pk=member_id, server=server).first()
     if not membership: return _json_error("member_not_found", 404)
+    if membership.user_id == server.owner_id: return _json_error("owner_role_locked", 403)
     data = _body(request) or {}
     role_ids = data.get("role_ids")
     if role_ids is None:
