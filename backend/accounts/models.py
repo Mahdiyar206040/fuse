@@ -89,6 +89,7 @@ class ServerMember(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="server_memberships")
     role = models.CharField(max_length=12, default="member")
     role_ref = models.ForeignKey("Role", null=True, blank=True, on_delete=models.SET_NULL, related_name="members")
+    roles = models.ManyToManyField("Role", blank=True, related_name="multi_memberships")
     joined_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
@@ -147,6 +148,7 @@ class Channel(models.Model):
     stage_chat_locked = models.BooleanField(default=False)
     stage_muted = models.JSONField(default=list, blank=True)
     stage_camera_user = models.IntegerField(null=True, blank=True)
+    stage_viewers = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -544,7 +544,7 @@ def _badges_for(user):
         earned.append("pioneer")
     if Server.objects.filter(owner=user).exists():
         earned.append("architect")
-    if ServerMember.objects.filter(user=user, role="admin").exists() or ServerMember.objects.filter(user=user, role_ref__is_admin=True).exists():
+    if ServerMember.objects.filter(user=user, role="admin").exists() or ServerMember.objects.filter(user=user, roles__is_admin=True).exists() or ServerMember.objects.filter(user=user, role_ref__is_admin=True).exists():
         earned.append("moderator")
     earned.append("gamer")
     return [{"id": key, **BADGES[key]} for key in earned]
@@ -663,11 +663,26 @@ TOPIC_KINDS = ("text", "news", "stage")
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
+def _member_roles(member):
+    if not member:
+        return []
+    roles = list(member.roles.all())
+    if member.role_ref_id and all(role.pk != member.role_ref_id for role in roles):
+        legacy = Role.objects.filter(pk=member.role_ref_id).first()
+        if legacy:
+            roles.append(legacy)
+    return roles
+
+
+def _member_has_perm(member, perm):
+    return any(_role_has_perm(role, perm) for role in _member_roles(member))
+
+
 def _server_admin(user, server):
     member = ServerMember.objects.filter(server=server, user=user).first()
     if not member:
         return False, member
-    role_admin = bool(member.role_ref and member.role_ref.is_admin)
+    role_admin = any(role.is_admin for role in _member_roles(member))
     return member.role in ("owner", "admin") or role_admin, member
 
 
@@ -678,8 +693,7 @@ def _server_can(user, server, perm=None):
     allowed, member = _server_admin(user, server)
     if allowed:
         return True, member
-    role = member.role_ref if member else None
-    if role and perm and (role.perms or {}).get(perm):
+    if member and perm and _member_has_perm(member, perm):
         return True, member
     return False, member
 
@@ -701,10 +715,10 @@ def _clean_perms(value):
 def _member_can_view_channel(channel, member):
     if member is None:
         return False
-    if member.role in ("owner", "admin") or _role_has_perm(member.role_ref, "manage_channels"):
+    if member.role in ("owner", "admin") or _member_has_perm(member, "manage_channels"):
         return True
-    override = (channel.perm_overrides or {}).get(str(member.role_ref_id)) if member.role_ref_id else None
-    if override and override.get("view") is False:
+    overrides = [(channel.perm_overrides or {}).get(str(role.pk), {}) for role in _member_roles(member)]
+    if any(item.get("view") is False for item in overrides):
         return False
     return True
 
@@ -712,10 +726,10 @@ def _member_can_view_channel(channel, member):
 def _member_can_send_channel(channel, member):
     if member is None:
         return False
-    if member.role in ("owner", "admin") or _role_has_perm(member.role_ref, "manage_channels"):
+    if member.role in ("owner", "admin") or _member_has_perm(member, "manage_channels"):
         return True
-    override = (channel.perm_overrides or {}).get(str(member.role_ref_id)) if member.role_ref_id else None
-    if override and override.get("send") is False:
+    overrides = [(channel.perm_overrides or {}).get(str(role.pk), {}) for role in _member_roles(member)]
+    if any(item.get("send") is False for item in overrides):
         return False
     return True
 
@@ -732,7 +746,7 @@ def api_servers(request):
     now = timezone.now()
     servers = []
     for server in qs:
-        memberships = list(server.memberships.select_related("user", "role_ref"))
+        memberships = list(server.memberships.select_related("user", "role_ref").prefetch_related("roles"))
         members = []
         online_count = 0
         for membership in memberships:
@@ -740,7 +754,8 @@ def api_servers(request):
             online = bool(profile and profile.show_online_status and membership.last_seen_at and membership.last_seen_at >= now - timedelta(seconds=90))
             if online:
                 online_count += 1
-            role_admin = bool(membership.role_ref and membership.role_ref.is_admin)
+            member_roles = _member_roles(membership)
+            role_admin = any(role.is_admin for role in member_roles)
             members.append({"id": membership.user_id, "membership_id": membership.pk,
                 "username": membership.user.get_username(),
                 "display_name": (profile.display_name if profile and profile.display_name else membership.user.get_username()),
@@ -748,13 +763,16 @@ def api_servers(request):
                 "role": membership.role,
                 "membership_role": membership.role,
                 "role_id": membership.role_ref_id,
-                "role_name": (membership.role_ref.name if membership.role_ref else ""),
-                "role_color": (membership.role_ref.color if membership.role_ref else ""),
+                "role_ids": [role.pk for role in member_roles],
+                "role_names": [role.name for role in member_roles],
+                "role_colors": [role.color for role in member_roles],
+                "role_name": " · ".join(role.name for role in member_roles),
+                "role_color": (member_roles[0].color if member_roles else ""),
                 "is_admin": membership.role in ("owner", "admin") or role_admin,
                 "online": online})
         members.sort(key=lambda m: (not m["online"], 0 if m["role"] == "owner" else (1 if m["is_admin"] else 2), m["display_name"].lower()))
         my_membership = next((mm for mm in memberships if mm.user_id == request.user.id), None)
-        can_manage_channels = my_membership is not None and (my_membership.role in ("owner", "admin") or _role_has_perm(my_membership.role_ref, "manage_channels"))
+        can_manage_channels = my_membership is not None and (my_membership.role in ("owner", "admin") or _member_has_perm(my_membership, "manage_channels"))
         channels = []
         for channel in server.channels.all():
             if not can_manage_channels and not _member_can_view_channel(channel, my_membership):
@@ -763,7 +781,7 @@ def api_servers(request):
                              "group_id": channel.group_id, "position": channel.position,
                              "perm_overrides": channel.perm_overrides or {}})
         bans = []
-        if my_membership is not None and (my_membership.role == "owner" or _role_has_perm(my_membership.role_ref, "manage_members")):
+        if my_membership is not None and (my_membership.role == "owner" or _member_has_perm(my_membership, "manage_members")):
             bans = [{"id": ban.pk, "user_id": ban.user_id, "username": ban.user.get_username(),
                      "reason": ban.reason, "created_at": ban.created_at.isoformat()} for ban in server.bans.select_related("user")]
         my_perms = {"manage_channels": False, "manage_roles": False, "manage_members": False,
@@ -984,6 +1002,26 @@ def _member_channel(user, channel_id):
     return Channel.objects.filter(pk=channel_id, server__memberships__user=user).first()
 
 
+def _touch_stage_viewer(channel, user):
+    now = timezone.now().timestamp()
+    viewers = dict(channel.stage_viewers or {})
+    key = str(user.pk)
+    previous = viewers.get(key, 0)
+    try:
+        previous = float(previous)
+    except (TypeError, ValueError):
+        previous = 0
+    if now - previous < 8:
+        return
+    viewers = {
+        str(uid): seen for uid, seen in viewers.items()
+        if str(uid).isdigit() and now - float(seen) <= 45
+    }
+    viewers[key] = now
+    channel.stage_viewers = viewers
+    channel.save(update_fields=["stage_viewers"])
+
+
 def _stage_payload(channel, request):
     server = channel.server
     member = ServerMember.objects.filter(server=server, user=request.user).first()
@@ -992,7 +1030,7 @@ def _stage_payload(channel, request):
     muted_ids = [int(pk) for pk in (channel.stage_muted or [])]
     speaker_users = {u.pk: u for u in get_user_model().objects.filter(pk__in=set(speaker_ids) | set(hand_ids))}
     uid = request.user.id
-    can_manage = member is not None and (member.role in ("owner", "admin") or _role_has_perm(member.role_ref, "manage_stage"))
+    can_manage = member is not None and (member.role in ("owner", "admin") or _member_has_perm(member, "manage_stage"))
     am_speaker = uid in speaker_ids
     camera_user = None
     if channel.stage_camera_user and channel.stage_camera_user in speaker_users:
@@ -1008,8 +1046,28 @@ def _stage_payload(channel, request):
         payload["muted"] = pk in muted_ids
         speakers.append(payload)
     hands = [_public_user_payload(speaker_users[pk]) for pk in hand_ids if pk in speaker_users]
+    now = timezone.now().timestamp()
+    active_viewer_ids = []
+    for raw_id, seen in (channel.stage_viewers or {}).items():
+        try:
+            if now - float(seen) <= 45:
+                active_viewer_ids.append(int(raw_id))
+        except (TypeError, ValueError):
+            continue
+    audience_ids = set(active_viewer_ids) - set(speaker_ids)
+    audience_users = get_user_model().objects.filter(
+        pk__in=audience_ids,
+        server_memberships__server=server,
+    ).distinct()
+    audience = []
+    for viewer in audience_users:
+        payload = _public_user_payload(viewer)
+        payload["online"] = True
+        audience.append(payload)
+    audience.sort(key=lambda item: (item["display_name"] or item["username"]).lower())
     return {"speakers": speakers,
             "hands": hands,
+            "audience": audience,
             "am_on_stage": am_speaker,
             "am_muted": uid in muted_ids,
             "chat_locked": bool(channel.stage_chat_locked),
@@ -1018,7 +1076,7 @@ def _stage_payload(channel, request):
             "my_hand": uid in hand_ids,
             "can_join": can_manage,
             "can_manage": can_manage,
-            "can_speak_text": can_manage or (am_speaker and uid not in muted_ids and not channel.stage_chat_locked)}
+            "can_speak_text": can_manage or not channel.stage_chat_locked}
 
 
 def _latest_stage_frame(channel):
@@ -1041,6 +1099,7 @@ def api_channel_messages(request, channel_id):
     items = channel.messages.select_related("sender", "reply_to__sender").order_by("-created_at", "-id")[:60]
     stage = None
     if channel.kind == "stage":
+        _touch_stage_viewer(channel, request.user)
         stage = _stage_payload(channel, request)
         chunks = channel.stage_chunks.filter(kind="audio", id__gt=stream_after).order_by("-id")[:6]
         stage["stream"] = [{"seq": chunk.pk, "user_id": chunk.user_id, "data": chunk.data} for chunk in reversed(chunks)]
@@ -1198,10 +1257,8 @@ def api_channel_send(request, channel_id):
             return _json_error("topic_post_restricted", 403)
     elif channel.kind == "stage":
         can_manage, _m = _server_can(request.user, channel.server, "manage_stage")
-        speakers = [int(pk) for pk in (channel.stage_speakers or [])]
-        muted = [int(pk) for pk in (channel.stage_muted or [])]
-        speaker_ok = request.user.id in speakers and request.user.id not in muted and not channel.stage_chat_locked
-        if not (can_manage or speaker_ok) or not _member_can_send_channel(channel, member):
+        chat_allowed = can_manage or not channel.stage_chat_locked
+        if not chat_allowed or not _member_can_send_channel(channel, member):
             return _json_error("topic_post_restricted", 403)
     else:
         if not _member_can_send_channel(channel, member):
@@ -1468,16 +1525,27 @@ def api_server_member_role(request, server_id, member_id):
     if not membership: return _json_error("member_not_found", 404)
     if membership.user_id == server.owner_id: return _json_error("owner_role_locked", 403)
     data = _body(request) or {}
-    role_id = data.get("role_id")
-    if role_id in (None, "", 0):
-        membership.role_ref = None
-        membership.save(update_fields=["role_ref"])
-        return JsonResponse({"ok": True, "role_id": None})
-    role = Role.objects.filter(pk=role_id, server=server).first()
-    if not role: return _json_error("role_not_found", 404)
-    membership.role_ref = role
+    role_ids = data.get("role_ids")
+    if role_ids is None:
+        legacy_id = data.get("role_id")
+        role_ids = [] if legacy_id in (None, "", 0) else [legacy_id]
+    if not isinstance(role_ids, list) or len(role_ids) > 30:
+        return _json_error("invalid_role_assignment")
+    try:
+        normalized_ids = list(dict.fromkeys(int(value) for value in role_ids))
+    except (TypeError, ValueError):
+        return _json_error("invalid_role_assignment")
+    roles = list(Role.objects.filter(server=server, pk__in=normalized_ids))
+    if len(roles) != len(normalized_ids):
+        return _json_error("role_not_found", 404)
+    membership.roles.set(roles)
+    # Keep the first role mirrored for older clients and data consumers.
+    membership.role_ref = roles[0] if roles else None
     membership.save(update_fields=["role_ref"])
-    return JsonResponse({"ok": True, "role_id": role.pk, "role": _role_payload(role)})
+    return JsonResponse({"ok": True, "role_id": roles[0].pk if roles else None,
+                         "role_ids": [role.pk for role in roles],
+                         "role": _role_payload(roles[0]) if roles else None,
+                         "roles": [_role_payload(role) for role in roles]})
 
 
 @login_required(login_url="/")
