@@ -384,7 +384,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#attachMenu")&&!e.ta
 $("#attachMenu").addEventListener("click",e=>{
  const kind=e.target.closest("[data-attach-kind]")?.dataset.attachKind;if(!kind)return;
  $("#attachMenu").hidden=true;
- if(kind==="file")$("#attachFile").click();
+ if(kind==="file"){$("#attachFile").accept="";$("#attachFile").click();}
  else if(kind==="poll")openPollModal();
  else if(kind==="raffle")openRaffleModal();
  else if(kind==="location")openLocationModal();
@@ -395,7 +395,7 @@ function openRaffleModal(){state.modal={mode:"extra-raffle"};showModal({title:"�
 function openLocationModal(){state.modal={mode:"extra-location"};showModal({title:"اشتراک مکان",description:"موقعیت فعلی‌ات را بفرست یا مختصات را دستی وارد کن.",submit:"ارسال مکان",fields:[{name:"label",label:"برچسب مکان",max:120,placeholder:"مثلاً کافه محل قرار"},{name:"latlng",label:"عرض/طول جغرافیایی (اختیاری؛ خالی بگذار تا GPS)",max:50,placeholder:"35.6892, 51.3890"}],extraHTML:"<p class=\"field-hint\">با دکمهٔ ارسال، اگر مختصات خالی باشد از GPS استفاده می‌شود.</p>"})}
 function openMusicModal(){state.modal={mode:"extra-music"};showModal({title:"ارسال موزیک",description:"عنوان و نام هنرمند از تگ‌های فایل MP3 خوانده می‌شود؛ در صورت نبود تگ می‌توانی دستی وارد کنی.",submit:"انتخاب فایل صوتی",fields:[{name:"title",label:"نام آهنگ (اختیاری)",required:false,max:120,placeholder:"تشخیص خودکار از فایل"},{name:"artist",label:"هنرمند (اختیاری)",max:120,placeholder:"تشخیص خودکار از فایل"}]});state.modal.stage2="file"}
 $("#attachFile").addEventListener("change",e=>{
- const file=e.target.files?.[0];if(!file)return;e.target.value="";
+ const file=e.target.files?.[0];if(!file)return;e.target.value="";e.target.accept="";
  if(state.modal?.mode==="extra-music"&&state.modal.stage2==="file"){sendMusicMessage(file);return}
  const isImage=file.type.startsWith("image/"),isAudio=file.type.startsWith("audio/");
  const limit=isAudio?1000000:650000;
@@ -448,6 +448,7 @@ async function readAudioTags(file){
  return result;
 }
 async function sendMusicMessage(file){
+ if(!file.type.startsWith("audio/")){toast("فقط فایل صوتی قابل ارسال به‌عنوان موزیک است.","error");return}
  if(file.size>1000000){toast("حجم موزیک باید کمتر از ۱ مگابایت باشد.","error");return}
  const typedTitle=String(new FormData($("#modalForm")).get("title")||"").trim();
  const typedArtist=String(new FormData($("#modalForm")).get("artist")||"").trim();
@@ -466,7 +467,7 @@ async function sendMusicMessage(file){
 $("#modalForm").addEventListener("submit",e=>{
  const mode=state.modal?.mode;
  if(mode==="extra-music"){
-  e.preventDefault();e.stopPropagation();
+  e.preventDefault();e.stopImmediatePropagation();
   $("#attachFile").accept="audio/mpeg,audio/mp3,audio/*";
   $("#attachFile").click();
  }else if(mode==="extra-location"){
