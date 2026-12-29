@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-labelledby="title desc">
 <title id="title">FUSE Developer Hub mark</title>
-<desc id="desc">A minimal geometric F symbol.</desc>
-<defs><linearGradient id="fuse" x1="92" y1="70" x2="412" y2="438" gradientUnits="userSpaceOnUse"><stop stop-color="#36DDF4"/><stop offset=".52" stop-color="#3978F6"/><stop offset="1" stop-color="#8955F6"/></linearGradient></defs>
-<path d="M104 72H416L378 146H190V220H350L312 294H190V440H104V72Z" fill="url(#fuse)"/>
+<desc id="desc">A minimal code symbol formed by two angle brackets and a forward slash.</desc>
+<defs>
+  <linearGradient id="code" x1="72" y1="88" x2="438" y2="424" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#42E8F5"/>
+    <stop offset=".52" stop-color="#4D8BFF"/>
+    <stop offset="1" stop-color="#A36BFF"/>
+  </linearGradient>
+</defs>
+<g stroke="url(#code)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M176 132 64 256l112 124"/>
+  <path d="m336 132 112 124-112 124"/>
+  <path d="m292 104-72 304"/>
+</g>
 </svg>
