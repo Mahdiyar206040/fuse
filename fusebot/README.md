@@ -75,6 +75,40 @@ async def main():
 asyncio.run(main())
 ```
 
+## Direct messages
+
+Bots can open a direct conversation with a user who allows direct messages, or continue an existing direct conversation. Incoming messages from a direct conversation are delivered through the same polling stream as server-channel updates.
+
+Send a DM by username or user ID:
+
+```python
+bot.send_dm(username="alice", text="Hello in private!")
+# or
+bot.send_dm(user_id=42, text="Hello in private!")
+```
+
+List conversations and read their messages:
+
+```python
+for conversation in bot.get_dm_conversations():
+    print(conversation["id"], conversation["user"]["username"])
+
+messages = bot.get_dm_messages(conversation_id=123)
+```
+
+Reply to an incoming DM in a handler:
+
+```python
+@bot.on_message
+def on_message(message):
+    if message.conversation_id:
+        message.reply("Thanks for your private message!")
+```
+
+The same `FuseMessage` helpers support DM reactions, edits, and deletions. Use `send_conversation_message(conversation_id, ...)` to continue a conversation. The async client exposes matching awaitable methods.
+
+A bot can start a DM only when the recipient's `allow_direct_messages` setting is enabled. Users can disable incoming DMs in their FUSE profile settings. A bot can only read conversations in which its bot account is a member.
+
 ## Client methods
 
 ### Identity and discovery
@@ -159,13 +193,14 @@ except FuseAPIError as error:
 This release supports text channels in servers where the bot is installed:
 
 - Bot identity, server and channel discovery
+- Direct-message conversations, reading, sending, replies, reactions and message management
 - Polling message updates
 - Text, image, audio and file attachments
 - Replies, message edits and deletions
 - Reactions
 - Polls, raffles, location cards and music cards
 
-Direct-message conversations, webhook delivery, interactive buttons, stage voice/video controls, and moderation or server-administration actions are not exposed through the bot API yet.
+Webhook delivery, interactive buttons, stage voice/video controls, and moderation or server-administration actions are not exposed through the bot API yet.
 
 ## Security
 
