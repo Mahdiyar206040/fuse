@@ -1,0 +1,83 @@
+{% load static %}
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080812"><title>FUSE Developers</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="{% static 'site/developers.css' %}"></head><body>
+<header class="top"><a class="brand" href="/">FUSE <small>DEVELOPERS</small></a><nav><a href="#console">مدیریت ربات‌ها</a><a href="#wiki">ویکی Fusebot</a><a href="/">بازگشت به FUSE</a></nav></header>
+<main><section class="hero"><div><small class="eyebrow">FUSE BOT PLATFORM · SDK 0.3.0</small><h1>ایده‌ات را به یک<br><em>ربات FUSE</em> تبدیل کن.</h1><p>مرکز رسمی توسعه‌دهندگان برای ساخت، مدیریت و برنامه‌نویسی ربات‌های FUSE با کتابخانه Fusebot.</p><a class="cta" href="#console">شروع توسعه ↗</a><a class="ghost" href="#wiki">مطالعه مستندات</a><div class="facts"><span>Python 3.10+</span><span>Sync + Async</span><span>MIT License</span></div></div><div class="terminal"><div class="termhead">● ● ● <span>your_bot.py</span></div><pre>from fusebot import FuseBot
+
+bot = FuseBot(TOKEN)
+
+@bot.command("start")
+def start(message):
+    message.reply("Welcome to FUSE!")
+
+bot.run_polling()</pre><div class="termfoot">● BOT READY · POLLING UPDATES</div></div></section>
+<section class="section" id="console"><div class="heading"><small>CONTROL CENTER / 01</small><h2>مدیریت ربات‌ها</h2><p>برای ساخت و مدیریت ربات‌ها با حساب FUSE وارد شو.</p></div><div class="columns"><div class="panel"><h3>ساخت ربات جدید</h3><form id="createBotForm"><label for="botName">نام نمایشی ربات</label><input id="botName" maxlength="40" placeholder="مثلاً FUSE Helper" required><button class="cta" type="submit">ساخت ربات ↗</button></form><div id="tokenBox" hidden><h4>توکن جدید — فقط همین بار نمایش داده می‌شود</h4><code id="newToken"></code><button class="ghost" id="copyToken" type="button">کپی توکن</button><p class="warning">توکن را مثل رمز عبور محرمانه نگه دار. در صورت افشا، بازتولیدش کن.</p></div></div><div class="panel"><div class="listhead"><h3>ربات‌های ساخته‌شده</h3><button class="ghost" id="refreshBots" type="button">↻ بروزرسانی</button></div><div id="botList" class="empty">برای مشاهده ربات‌ها وارد حساب FUSE شو.</div></div></div><p id="notice" role="status"></p></section>
+<section class="section" id="wiki"><div class="heading"><small>DOCUMENTATION / 02</small><h2>ویکی جامع Fusebot</h2><p>راهنمای نصب، شروع سریع، مرجع متدها، مثال‌ها و عیب‌یابی.</p></div><div class="wiki"><aside><input id="searchDocs" placeholder="جستجو در ویکی…"><a href="#intro">معرفی</a><a href="#install">نصب</a><a href="#token">توکن و امنیت</a><a href="#first">اولین ربات</a><a href="#handlers">دستورها و هندلرها</a><a href="#polling">Polling و آپدیت‌ها</a><a href="#server">سرورها و کانال‌ها</a><a href="#dm">پیام خصوصی</a><a href="#messages">پیام‌ها و پیوست‌ها</a><a href="#rich">محتوای پیشرفته</a><a href="#async">AsyncFuseBot</a><a href="#errors">خطاها</a><a href="#limits">محدودیت‌ها</a></aside><article id="wikiContent">
+<section id="intro"><h2>معرفی Fusebot</h2><p>Fusebot کتابخانه رسمی پایتون برای ساخت ربات در FUSE Messenger است. نسخه 0.3.0 رابط همگام FuseBot و رابط asyncio با نام AsyncFuseBot را ارائه می‌دهد.</p><p>قابلیت‌ها: دریافت آپدیت، هندلر پیام و دستور، ارسال پیام و فایل، پیام خصوصی، واکنش، نظرسنجی، قرعه‌کشی، کارت مکان و موسیقی.</p><p class="note">پیش‌نیاز: Python 3.10 یا جدیدتر. مجوز: MIT.</p></section>
+<section id="install"><h2>نصب و پیش‌نیازها</h2><p>نصب نسخه منتشرشده از PyPI:</p><pre>python -m pip install fusebot</pre><p>نصب مستقیم از سورس مخزن:</p><pre>python -m pip install ./fusebot</pre><p>بررسی نسخه:</p><pre>python -c "import fusebot; print(fusebot.__version__)"</pre></section>
+<section id="token"><h2>ساخت ربات و احراز هویت</h2><ol><li>در حساب FUSE یک ربات بساز.</li><li>توکن برگشتی را همان لحظه ذخیره کن؛ بعداً قابل مشاهده نیست.</li><li>ربات را در سروری که مالک آن هستی نصب کن.</li><li>توکن را در متغیر محیطی قرار بده و به FuseBot بده.</li></ol><pre>import os
+from fusebot import FuseBot
+bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])</pre><p class="warning">توکن مانند رمز عبور است. آن را در Git، کد عمومی یا اسکرین‌شات منتشر نکن. با بازتولید توکن، توکن قبلی باطل می‌شود.</p><p>در درخواست‌های runtime، SDK از هدر Authorization با طرح Bearer استفاده می‌کند. مدیریت ساخت و نصب ربات از نشست کاربر FUSE انجام می‌شود.</p></section>
+<section id="first"><h2>اولین ربات</h2><pre>import os
+from fusebot import FuseBot
+
+bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])
+
+@bot.command("start")
+def start(message):
+    message.reply("سلام! ربات FUSE آماده است.")
+
+@bot.command("help")
+def help_command(message):
+    message.reply("دستورها: /start و /help")
+
+bot.run_polling()</pre><p>فایل را با نام bot.py ذخیره و با دستور python bot.py اجرا کن.</p></section>
+<section id="handlers"><h2>دستورها و هندلرها</h2><p>برای ثبت دستور از decorator زیر استفاده کن:</p><pre>@bot.command("ping")
+def ping(message):
+    message.reply("Pong!")
+
+@bot.on_message
+def every_message(message):
+    print(message.sender, message.text)</pre><p>هندلر دستور برای دستور ثبت‌شده اجرا می‌شود؛ در غیر این صورت هندلر عمومی on_message اجرا خواهد شد. متد on_command(name) نام مستعار command(name) است.</p><p>شیء FuseMessage شامل id، update_id، channel_id، server_id، conversation_id، text، sender، created_at، attachment، extra و reply_to است.</p></section>
+<section id="polling"><h2>Polling و دریافت آپدیت‌ها</h2><pre>bot.run_polling(interval=1.0, limit=50)</pre><p>run_polling به‌صورت پیوسته get_updates را صدا می‌زند و پیام‌ها را به handler می‌سپارد. متد get_updates(offset=None, limit=50) برای کنترل دستی در دسترس است. سقف limit در API برابر 100 است.</p><p>offset برای تأیید و حذف آپدیت‌های قدیمی‌تر استفاده می‌شود. در حالت دستی، شناسه آخرین آپدیت پردازش‌شده را ذخیره کن و در فراخوانی بعدی offset مناسب بده. برای توقف حلقه همگام از stop_polling() استفاده کن.</p></section>
+<section id="server"><h2>سرورها و کانال‌ها</h2><pre>me = bot.get_me()
+servers = bot.get_servers()
+channels = bot.get_channels(server_id=123)
+messages = bot.get_messages(channel_id=456, limit=30)</pre><p>ربات فقط سرورهایی را می‌بیند که در آن‌ها نصب شده است و کانال‌های متنی آن سرورها را فهرست می‌کند. برای صفحه‌بندی پیام‌ها از before استفاده کن؛ سقف پیام در هر درخواست 60 است.</p></section>
+<section id="dm"><h2>پیام خصوصی</h2><pre>conversations = bot.get_dm_conversations()
+messages = bot.get_dm_messages(conversation_id=123)
+bot.send_dm(username="alice", text="سلام!")
+bot.send_conversation_message(123, "پیام بعدی")</pre><p>ربات می‌تواند گفتگوهایی را بخواند که عضو آن‌هاست. ارسال DM به تنظیم حریم خصوصی مخاطب وابسته است؛ مخاطب باید دریافت پیام خصوصی را فعال کرده باشد. برای ارسال، دقیقاً یک شناسه کاربر، نام کاربری یا شناسه گفتگوی موجود ارائه کن.</p></section>
+<section id="messages"><h2>ارسال، ویرایش، حذف و پیوست</h2><pre>bot.send_message(456, "سلام به کانال")
+bot.send_message(456, "پاسخ", reply_to=789)
+bot.edit_message(456, 789, "متن اصلاح‌شده")
+bot.delete_message(456, 789)
+bot.react(456, 789, "👍")
+bot.vote(456, 789, choice=1)
+
+bot.send_photo(456, "image.png", caption="تصویر")
+bot.send_audio(456, "audio.mp3")
+bot.send_file(456, "document.pdf")</pre><p>ربات فقط پیام‌هایی را می‌تواند ویرایش یا حذف کند که خودش فرستاده باشد. فایل‌ها از مسیر محلی خوانده و به‌صورت data URL ارسال می‌شوند؛ نوع و اندازه فایل در سرور اعتبارسنجی می‌شود.</p></section>
+<section id="rich"><h2>محتوای پیشرفته</h2><pre>bot.create_poll(456, "کدام ویژگی؟", ["تم‌ها", "استیکرها", "صدا"])
+raffle = bot.create_raffle(456, "جایزه", winners_count=1)
+bot.draw_raffle(456, raffle["result"]["message_id"])
+bot.create_location(456, 50.1109, 8.6821, "Frankfurt")
+bot.create_music_card(456, "Track title", "Artist", audio_path="track.mp3")</pre><p>کارت موسیقی به پیوست صوتی نیاز دارد. رأی و واکنش با هویت ربات ثبت می‌شود.</p></section>
+<section id="async"><h2>استفاده از AsyncFuseBot</h2><pre>import asyncio, os
+from fusebot import AsyncFuseBot
+
+async def main():
+    bot = AsyncFuseBot(os.environ["FUSE_BOT_TOKEN"])
+    @bot.command("start")
+    async def start(message):
+        await message.reply("Hello from async FUSE!")
+    await bot.run_polling()
+
+asyncio.run(main())</pre><p>در کلاینت Async متدهای شبکه‌ای awaitable هستند؛ handlerها نیز می‌توانند async باشند. برای آزادسازی منبع HTTP از await bot.close() استفاده کن.</p></section>
+<section id="errors"><h2>مدیریت خطا و عیب‌یابی</h2><pre>from fusebot import FuseAPIError
+try:
+    print(bot.get_me())
+except FuseAPIError as error:
+    print(error.status_code, error.message)
+    print(error.payload)</pre><ul><li>401: توکن نامعتبر یا باطل شده است.</li><li>403: ربات نصب نیست یا مجوز ارسال ندارد.</li><li>404: منبع در دسترس نیست یا شناسه اشتباه است.</li><li>خطای اتصال: اینترنت، آدرس API و وضعیت سرویس را بررسی کن.</li></ul></section>
+<section id="limits"><h2>محدودیت‌های فعلی API</h2><p>این موارد در Bot API فعلی ارائه نشده‌اند: webhook delivery، دکمه‌های تعاملی و callback query، کنترل Stage، عملیات مدیریت سرور و moderation. این موارد را به‌عنوان قابلیت موجود فرض نکن. برای تغییرات نسخه‌های بعدی، releaseهای مخزن رسمی را بررسی کن.</p><p><a href="https://github.com/Mahdiyar206040/fuse/tree/main/fusebot" target="_blank" rel="noopener">سورس و فایل README کتابخانه در GitHub ↗</a></p></section>
+</article></div></section></main><footer><b>FUSE DEVELOPERS</b><span>Official developer portal · FUSE Messenger</span><a href="#overview">بازگشت به بالا ↑</a></footer><script src="{% static 'site/developers.js' %}" defer></script></body></html>
