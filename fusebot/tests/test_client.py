@@ -92,6 +92,7 @@ class FuseBotClientTests(unittest.TestCase):
         }})
         self.assertEqual(received[0].conversation_id, 14)
         self.assertEqual(received[0].chat_id, 14)
+        self.assertTrue(received[0].is_dm)
 
     def test_async_client_exposes_dm_methods(self):
         async_bot = AsyncFuseBot("fuse_test_token", base_url="https://example.test")
