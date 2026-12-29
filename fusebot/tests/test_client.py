@@ -63,5 +63,43 @@ class FuseBotClientTests(unittest.TestCase):
         async_bot._client.close()
 
 
+
+    def test_send_dm_uses_private_message_endpoint(self):
+        self.bot._request = Mock(return_value={"conversation_id": 14})
+        result = self.bot.send_dm(username="tester", text="private hello")
+        self.assertEqual(result["conversation_id"], 14)
+        self.bot._request.assert_called_once_with(
+            "POST", "/api/bot/sendDM/", json={"text": "private hello", "username": "tester"}
+        )
+
+    def test_dm_message_reply_targets_conversation(self):
+        self.bot.send_conversation_message = Mock(return_value={"ok": True})
+        message = FuseMessage(
+            bot=self.bot, update_id=3, id=22, conversation_id=14, text="hello"
+        )
+        message.reply("reply")
+        self.bot.send_conversation_message.assert_called_once_with(
+            14, "reply", reply_to=22, attachment=None, extra=None
+        )
+
+    def test_dispatch_preserves_dm_conversation_id(self):
+        received = []
+        self.bot.on_message(lambda message: received.append(message))
+        self.bot._dispatch({"update_id": 9, "type": "message", "message": {
+            "id": 22, "conversation_id": 14, "channel_id": 0,
+            "server_id": 0, "text": "private hello",
+            "sender": {"username": "tester"},
+        }})
+        self.assertEqual(received[0].conversation_id, 14)
+        self.assertEqual(received[0].chat_id, 14)
+
+    def test_async_client_exposes_dm_methods(self):
+        async_bot = AsyncFuseBot("fuse_test_token", base_url="https://example.test")
+        self.assertTrue(hasattr(async_bot, "send_dm"))
+        self.assertTrue(hasattr(async_bot, "get_dm_conversations"))
+        self.assertTrue(hasattr(async_bot, "get_dm_messages"))
+        async_bot._client.close()
+
+
 if __name__ == "__main__":
     unittest.main()
