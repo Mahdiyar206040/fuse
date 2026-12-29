@@ -116,3 +116,31 @@ footer{max-width:none;padding:26px max(5%,calc((100vw - 1260px)/2));background:#
 @media(max-width:850px){.capabilities-head{align-items:start;flex-direction:column}.capability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow-steps{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.capabilities-section,.workflow-section{padding:40px 5%}.capability-grid,.workflow-steps{grid-template-columns:1fr}.capability-card{min-height:0}.capability-card p{min-height:0}.capability-stamp{display:none}.capabilities-head h2,.workflow-intro h2{font-size:24px}.hero-art{animation:none}}
 @media(prefers-reduced-motion:reduce){.motion-in{opacity:1;transform:none;transition:none}.hero-art,.art-core,.art-orbit,.float-chip{animation:none!important}.capability-card{transition:none!important}}
+
+/* Developer identity mark and expanded documentation */
+.brand{display:flex;align-items:center;gap:10px}.brand-mark{width:37px;height:37px;display:grid;place-items:center}.brand-mark img{width:100%;height:100%;object-fit:contain}.brand>span:last-child{display:flex;align-items:baseline;gap:9px}
+.logo-hero{position:relative;display:grid;place-items:center;min-height:390px}
+.logo-hero>img{position:relative;z-index:2;width:min(78%,330px);height:auto;filter:drop-shadow(0 18px 45px #6457ff45);animation:developerLogoFloat 6s ease-in-out infinite}
+.logo-halo{position:absolute;width:310px;height:310px;border-radius:50%;background:radial-gradient(circle,#6e63ff2d 0%,#1ad9e51a 38%,transparent 72%);filter:blur(15px);animation:logoHalo 5s ease-in-out infinite alternate}
+@keyframes developerLogoFloat{50%{transform:translateY(-10px) rotate(1deg)}}
+@keyframes logoHalo{to{transform:scale(1.13);opacity:.7}}
+.wiki-title{display:flex;justify-content:space-between;align-items:end;gap:22px;margin-bottom:25px}.wiki-title h2{font-size:30px;margin:6px 0}.wiki-title p{color:#999bb5;font-size:12px;margin:0}
+.wiki-search{display:flex;align-items:center;gap:9px;min-width:290px;padding:8px 11px;background:#111426;border:1px solid #ffffff1b;border-radius:9px}.wiki-search>span{font-size:20px;color:#8ce5e5}.wiki-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:11px Vazirmatn}.wiki-search kbd{font:8px 'Space Grotesk';color:#8588a6;border:1px solid #ffffff20;border-radius:4px;padding:3px 5px}
+.wiki-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.wiki-nav{position:sticky;top:94px;max-height:calc(100vh - 115px);overflow:auto;padding:13px;background:linear-gradient(145deg,#15172a,#101220);border:1px solid #ffffff16;border-radius:13px;display:grid;gap:4px}
+.wiki-nav-label{font:700 8px 'Space Grotesk';letter-spacing:.13em;color:#6fdde2;padding:12px 9px 5px}.wiki-nav a{font-size:10px;color:#aaaec4;padding:8px 10px;border-radius:7px;transition:background .2s,color .2s}.wiki-nav a:hover,.wiki-nav a.active{background:#8c7af322;color:#d4cbff}
+.wiki-content{min-width:0;padding:27px 31px;background:linear-gradient(145deg,#15172a,#101220);border:1px solid #ffffff16;border-radius:13px}
+.wiki-content section{padding:0 0 26px;margin:0 0 26px;border-bottom:1px solid #ffffff13;scroll-margin-top:100px}.wiki-content section:last-child{border:0;margin:0;padding:0}
+.doc-kicker{font:700 8px 'Space Grotesk';letter-spacing:.15em;color:#8e83db}
+.wiki-content h2{font-size:19px;color:#ebe9ff;margin:6px 0 12px}.wiki-content h3{font-size:13px;color:#d8d4f1;margin:18px 0 5px}
+.wiki-content p,.wiki-content li{font-size:11px;line-height:2.1;color:#adaec2}.wiki-content ul,.wiki-content ol{padding-right:22px}
+.wiki-content code{direction:ltr;unicode-bidi:embed;color:#8ce5e5;font:10px 'Space Grotesk'}
+.wiki-content pre{direction:ltr;text-align:left;overflow:auto;white-space:pre-wrap;word-break:normal;padding:16px 18px;border:1px solid #ffffff13;border-radius:9px;background:#090b17;color:#b8e9e9;font:10px/1.9 'Space Grotesk';tab-size:4}
+.wiki-content pre code{color:inherit;font:inherit}
+.doc-callout{display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px 14px;border:1px solid #56dce32b;border-right:3px solid #56dce3;border-radius:8px;background:#14232b}.doc-callout b{white-space:nowrap;color:#82e8e8;font-size:10px}.doc-callout span{font-size:10px;line-height:1.9;color:#b4bdc8}
+.doc-warning{padding:12px 14px;border-right:3px solid #e8b65f;border-radius:7px;background:#2b2418;color:#e3c991!important}
+.wiki-content a{color:#7ee5e8}.wiki-content section[hidden]{display:none}
+.capability-note{padding:12px 15px;border-right:3px solid #8e80e8;background:#17172b;border-radius:7px;color:#aaaac0;font-size:10px}
+@media(max-width:850px){.wiki-title{align-items:stretch;flex-direction:column}.wiki-search{min-width:0}.wiki-layout{grid-template-columns:1fr}.wiki-nav{position:static;max-height:260px;grid-template-columns:repeat(2,minmax(0,1fr))}.wiki-nav-label{grid-column:1/-1}.wiki-content{padding:22px}}
+@media(max-width:560px){.brand-mark{width:30px;height:30px}.brand>span:last-child{display:block}.brand small{display:block;margin:0}.logo-hero{min-height:290px}.logo-hero>img{width:75%}.logo-halo{width:240px;height:240px}.wiki-title h2{font-size:24px}.wiki-content{padding:18px 15px}.wiki-content pre{font-size:9px}.doc-callout{align-items:flex-start;flex-direction:column;gap:4px}}
+@media(prefers-reduced-motion:reduce){.logo-hero>img,.logo-halo{animation:none!important}}
