@@ -24,3 +24,46 @@ body{background:radial-gradient(ellipse at 78% 12%,#182044 0,transparent 34%),ra
 footer{max-width:none;padding:26px max(5%,calc((100vw - 1260px)/2));background:#080912;border-top-color:#ffffff13;align-items:center}.footer-brand{display:flex;align-items:center;gap:11px;font:800 18px 'Space Grotesk';letter-spacing:.15em;color:#f6f2ff}.footer-brand small{font-size:8px;color:#9283e8}
 @media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:75px;gap:10px}.hero-art{height:350px;max-width:540px;width:100%;margin:auto}.sdk-grid{grid-template-columns:1fr 1fr}.sdk-heading{align-items:start;gap:12px;flex-direction:column}.sdk-count{padding:0}.wiki{grid-template-columns:1fr}.wiki aside{position:static;grid-template-columns:repeat(3,1fr)}.wiki aside input{grid-column:1/-1}}
 @media(max-width:560px){.top{height:66px;padding:0 5%}.top nav{gap:10px}.top nav a:not(.nav-back){display:none}.brand{font-size:18px}.hero{padding:65px 6% 45px}.hero h1{font-size:43px}.hero p{font-size:12px}.hero-actions{flex-wrap:wrap}.facts{font-size:8px;gap:13px}.hero-art{height:300px;transform:scale(.88);transform-origin:center}.orbit-one{width:330px;height:210px}.orbit-two{width:270px;height:300px}.art-core{width:135px;height:135px}.art-core b{font-size:70px}.chip-code{left:-8px}.chip-api{right:-8px}.sdk-section,.section{padding:48px 5%}.sdk-heading h2{font-size:25px}.sdk-grid{grid-template-columns:1fr}.sdk-card{min-height:255px}.wiki aside{grid-template-columns:repeat(2,1fr)}.wiki article{padding:20px 17px}.wiki pre{font-size:10px}footer{gap:13px;flex-wrap:wrap}}
+
+
+/* Dense editorial refresh: tighter rhythm, real language marks, clearer hierarchy */
+.hero{min-height:0;padding-top:66px;padding-bottom:42px;gap:34px}
+.hero h1{font-size:clamp(40px,4.7vw,61px);margin:13px 0}
+.hero p{font-size:13px;line-height:2;max-width:470px}
+.hero-art{height:350px}
+.facts{margin-top:20px;gap:18px}
+.sdk-section{padding-top:38px;padding-bottom:54px}
+.sdk-heading{margin-bottom:20px}
+.sdk-heading h2{font-size:27px}
+.sdk-card{min-height:248px;padding:19px 20px 16px}
+.sdk-card h3{margin:13px 0 2px}
+.sdk-meta{margin:10px 0 12px}
+.language-icon{width:58px;height:58px;border-radius:15px;background:#ffffff0b}
+.language-icon img{display:block;width:40px;height:40px;object-fit:contain}
+.js-icon,.java-icon{background:#ffffff0b}
+.js-icon img,.java-icon img{width:39px;height:39px}
+.sdk-python .python-icon{background:#ffffff0b}
+.quickstart-band{max-width:1160px;margin:0 auto 28px;padding:25px 28px;display:grid;grid-template-columns:.8fr 1.2fr;gap:28px;align-items:center;border:1px solid #ffffff16;border-radius:15px;background:linear-gradient(115deg,#16172b,#101321 75%);box-shadow:0 18px 55px #0003}
+.quickstart-copy small{font:700 9px 'Space Grotesk';letter-spacing:.16em;color:#9e8dff}
+.quickstart-copy h2{font-size:21px;line-height:1.6;margin:8px 0}
+.quickstart-copy p{font-size:11px;line-height:2;color:#a6a6bc;margin:0 0 10px}
+.quickstart-copy>a{display:inline-flex;gap:10px;color:#75e3e3;font-size:11px;font-weight:700}
+.quickstart-terminal{min-width:0;border:1px solid #ffffff18;border-radius:10px;background:#090c17;overflow:hidden;direction:ltr}
+.quickstart-terminal .termhead{padding:8px 13px;font-size:9px}
+.quickstart-terminal pre{padding:11px 15px;margin:0;font-size:10px;line-height:1.7}
+.quickstart-terminal .termfoot{padding:8px 13px;font-size:8px}
+.section{padding-top:43px;padding-bottom:43px}
+.heading{margin-bottom:17px}
+.heading h2{font-size:26px;margin:3px 0}
+.heading p{font-size:11px}
+.columns{gap:13px}
+.panel{padding:19px}
+.wiki-section{padding-top:45px}
+.wiki{grid-template-columns:205px minmax(0,1fr);gap:13px}
+.wiki article{padding:22px 26px}
+.wiki article section{padding-bottom:18px;margin-bottom:18px}
+.wiki article h2{font-size:17px}
+.wiki article p,.wiki article li{font-size:10.5px}
+.top nav{gap:21px}
+@media(max-width:850px){.hero{padding-top:48px;padding-bottom:28px}.hero-art{height:310px}.quickstart-band{margin-inline:5%;grid-template-columns:1fr;gap:14px}.section{padding-top:36px;padding-bottom:36px}.wiki{grid-template-columns:1fr}}
+@media(max-width:560px){.hero{padding-top:42px;padding-bottom:25px;min-height:0}.hero-art{height:270px}.sdk-section{padding-top:28px;padding-bottom:35px}.sdk-card{min-height:0}.quickstart-band{padding:19px;margin-bottom:15px}.quickstart-copy h2{font-size:18px}.section{padding-top:30px;padding-bottom:30px}.wiki-section{padding-top:32px}.wiki article{padding:18px 16px}}
