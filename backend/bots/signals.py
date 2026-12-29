@@ -1,7 +1,7 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from accounts.models import ChannelMessage, UserSettings
+from accounts.models import ChannelMessage, ServerMember, UserSettings
 from .models import BotInstallation, BotUpdate
 
 
@@ -26,4 +26,8 @@ def publish_channel_message_to_bots(sender, instance, created, **kwargs):
         server_id=instance.channel.server_id,
         bot__is_active=True,
     ).exclude(bot__bot_user_id=instance.sender_id)
-    BotUpdate.objects.bulk_create([BotUpdate(installation=item, payload=payload) for item in installations])
+    active_installations = [
+        item for item in installations
+        if ServerMember.objects.filter(server_id=instance.channel.server_id, user_id=item.bot.bot_user_id).exists()
+    ]
+    BotUpdate.objects.bulk_create([BotUpdate(installation=item, payload=payload) for item in active_installations])
