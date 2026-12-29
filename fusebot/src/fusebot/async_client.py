@@ -71,6 +71,9 @@ class AsyncFuseBot:
     async def create_raffle(self, channel_id, prize, winners_count=1):
         return await self._call("create_raffle", channel_id, prize, winners_count)
 
+    async def draw_raffle(self, channel_id, message_id):
+        return await self._call("draw_raffle", channel_id, message_id)
+
     async def create_location(self, channel_id, latitude, longitude, label=""):
         return await self._call("create_location", channel_id, latitude, longitude, label)
 
