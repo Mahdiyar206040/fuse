@@ -101,7 +101,8 @@ A bot can edit or delete only messages it authored. Reactions and votes use the 
 
 ```python
 bot.create_poll(123, "Choose a feature", ["Themes", "Stickers", "Voice"])
-bot.create_raffle(123, "FUSE premium", winners_count=1)
+raffle = bot.create_raffle(123, "FUSE premium", winners_count=1)
+bot.draw_raffle(123, raffle["message_id"])
 bot.create_location(123, 50.1109, 8.6821, "Frankfurt")
 bot.create_music_card(123, "Track title", "Artist", audio_path="track.mp3")
 ```
