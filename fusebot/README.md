@@ -42,7 +42,7 @@ Install the bot into a FUSE server that you own with an authenticated POST reque
 
 ## Message fields
 
-Each handler receives a FuseMessage with `update_id`, `channel_id`, `chat_id`, `server_id`, `text`, `sender`, and `created_at`. Call `message.reply(text)` to answer in the same channel.
+Each handler receives a FuseMessage with `update_id`, `channel_id`, `chat_id`, `server_id`, `text`, `sender`, and `created_at`. Call `message.reply(text)` to answer in the same channel. The polling cursor is the last update ID successfully returned to the SDK; passing an offset acknowledges and removes older updates for that bot.
 
 ## API coverage in 0.1
 
