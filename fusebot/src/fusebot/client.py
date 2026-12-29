@@ -192,6 +192,13 @@ class FuseBot:
             extra={"type": "raffle", "prize": prize, "winners_count": winners_count},
         )
 
+    def draw_raffle(self, channel_id, message_id):
+        """Draw winners for a raffle created by this bot."""
+        return self._request(
+            "POST", f"/api/bot/channels/{int(channel_id)}/messages/{int(message_id)}/draw/",
+            json={},
+        )
+
     def create_location(self, channel_id, latitude, longitude, label=""):
         """Post a location card."""
         return self.send_message(
