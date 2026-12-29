@@ -1,0 +1,53 @@
+name: Fusebot package
+
+on:
+  push:
+    paths:
+      - "fusebot/**"
+      - ".github/workflows/fusebot-package.yml"
+  pull_request:
+    paths:
+      - "fusebot/**"
+      - ".github/workflows/fusebot-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ./fusebot
+          python -m pip install build twine
+
+      - name: Run SDK tests
+        run: python -m unittest discover -s fusebot/tests -v
+
+      - name: Build source distribution and wheel
+        working-directory: fusebot
+        run: python -m build
+
+      - name: Validate distribution metadata
+        working-directory: fusebot
+        run: python -m twine check dist/*
+
+      - name: Install built wheel and smoke-test import
+        run: |
+          python -m pip install --force-reinstall fusebot/dist/*.whl
+          python -c "import fusebot; assert fusebot.__version__ == '0.3.0'; print('fusebot', fusebot.__version__)"
