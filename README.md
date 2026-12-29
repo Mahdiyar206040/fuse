@@ -366,6 +366,14 @@ Security features in code do not replace a full security audit, production monit
 
 The initial Fusebot release adds a token-authenticated Bot API and an official Python SDK for text channels in community servers. Create a bot through the authenticated `POST /api/bots/create/` endpoint, install it into a server you own with `POST /api/bots/{bot_id}/install/`, then use `GET /api/bot/getUpdates/` and `POST /api/bot/sendMessage/` with a Bearer token. Tokens are displayed only when created or regenerated. See [the Fusebot SDK guide](fusebot/README.md) for installation and examples. Direct-message bots, webhooks, attachments, and interactive buttons are not included in this initial release.
 
+## Fusebot developer SDK
+
+FUSE includes a token-authenticated Bot API and an official Python SDK in `fusebot/`. The SDK offers synchronous and asyncio clients, command and message handlers, polling, server/channel discovery, message history, text and file attachments, replies, message editing/deletion, reactions, polls, raffles, location cards, and music cards.
+
+Install locally with `pip install ./fusebot`. Create a bot using the authenticated `POST /api/bots/create/` endpoint, install it into a server you own, then run it with its Bearer token. See [Fusebot documentation](fusebot/README.md) for setup and examples.
+
+The current Bot API scope is text channels in installed servers. Direct-message bots, webhook delivery, interactive buttons, stage controls, and moderation/administration operations are not yet exposed.
+
 ## API overview
 
 All application API routes are served by Django. Authenticated routes require a valid session unless noted.
