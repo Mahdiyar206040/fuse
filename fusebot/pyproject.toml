@@ -9,7 +9,6 @@ description = "Official Python SDK for building FUSE Messenger bots"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["requests>=2.31,<3"]
-license = { text = "MIT" }
 authors = [{ name = "FUSE Messenger" }]
 
 [tool.setuptools.packages.find]
