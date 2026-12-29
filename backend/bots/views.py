@@ -214,7 +214,8 @@ def bot_get_servers(request):
     bot = _authenticated_bot(request)
     if not bot:
         return _error("invalid_bot_token", 401)
-    rows = Server.objects.filter(botinstallations__bot=bot).distinct()
+    server_ids = BotInstallation.objects.filter(bot=bot).values_list("server_id", flat=True)
+    rows = Server.objects.filter(pk__in=server_ids)
     return JsonResponse({"ok": True, "result": [
         {"id": row.pk, "name": row.name, "description": row.description} for row in rows
     ]})
