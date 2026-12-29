@@ -151,3 +151,18 @@ body[dir="rtl"] .ticker-track{font-family:"Vazirmatn",sans-serif;letter-spacing:
 .dev-entry-code{display:inline-grid;place-items:center;min-width:42px;height:31px;padding:0 7px;border-radius:7px;background:#080b1d55;border:1px solid #ffffff3d;color:#d9faff;font:800 13px ui-monospace,monospace;direction:ltr;letter-spacing:-.08em}
 @media(max-width:900px){.dev-showcase-shell{grid-template-columns:1fr;gap:10px;padding:34px 5%}.dev-showcase-visual{min-height:285px}}
 @media(max-width:600px){.dev-showcase{padding-top:0;padding-bottom:52px}.dev-showcase-shell{padding:27px 19px;gap:8px}.dev-showcase-copy h2{font-size:clamp(30px,8vw,39px)}.dev-showcase-visual{min-height:255px}.dev-code-lines{font-size:8px}}
+
+/* Developer Hub showcase — animated capability-first layout */
+.dev-showcase-shell{isolation:isolate;min-height:420px;animation:devShellGlow 9s ease-in-out infinite alternate}
+.dev-showcase-shell:after{content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#8d7aff12 50%,transparent 75%);transform:translateX(-100%);animation:devLightSweep 9s ease-in-out infinite}
+@keyframes devShellGlow{to{box-shadow:0 30px 100px #0005,0 0 60px #7d61ef14}}
+@keyframes devLightSweep{45%,100%{transform:translateX(100%)}}
+.dev-showcase-visual{animation:devVisualFloat 7s ease-in-out infinite}
+@keyframes devVisualFloat{50%{transform:translateY(-7px)}}
+.dev-showcase-pills{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 20px}
+.dev-showcase-pills span{padding:6px 9px;border:1px solid #ffffff1a;border-radius:6px;background:#ffffff08;color:#c5c0e0;font:600 8px 'Space Grotesk';direction:ltr}
+.dev-entry-button{position:relative;overflow:hidden;box-shadow:0 8px 26px #6750df35}
+.dev-entry-button:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 25%,#ffffff26 50%,transparent 75%);transform:translateX(-120%);transition:transform .6s}
+.dev-entry-button:hover:before{transform:translateX(120%)}
+@media(max-width:900px){.dev-showcase-shell{min-height:0}.dev-showcase-visual{animation:none}}
+@media(prefers-reduced-motion:reduce){.dev-showcase-shell,.dev-showcase-shell:after,.dev-showcase-visual{animation:none!important}.dev-entry-button:before{display:none}}
