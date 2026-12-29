@@ -201,7 +201,9 @@ class FuseBot:
 
     def create_music_card(self, channel_id, title, artist="", audio_path=None):
         """Post a music card, optionally with an audio attachment."""
-        attachment = self._file_attachment(audio_path, "audio") if audio_path else None
+        if not audio_path:
+            raise ValueError("A music card requires an audio_path")
+        attachment = self._file_attachment(audio_path, "audio")
         return self.send_message(
             channel_id, attachment=attachment,
             extra={"type": "music", "title": title, "artist": artist},
