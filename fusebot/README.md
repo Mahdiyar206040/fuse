@@ -1,70 +1,184 @@
 # Fusebot
 
-Fusebot is the official Python SDK for creating bots for FUSE Messenger.
+Fusebot is the official Python SDK for building bots for FUSE Messenger. It provides synchronous and asyncio clients, command handlers, polling, rich messages, attachments, reactions, and poll/raffle interactions.
+
+## Requirements
+
+- Python 3.10+
+- A FUSE account
+- A bot created in FUSE and installed in a server you own
 
 ## Install
 
-From the repository root:
+Install from this repository:
 
-    pip install ./fusebot
+```bash
+pip install ./fusebot
+```
 
-When published to PyPI, installation will be:
+The package metadata is ready for publication to PyPI. After publication, the install command will be:
 
-    pip install fusebot
+```bash
+pip install fusebot
+```
 
-## Create a bot
+## Create and install a bot
 
-Sign in to FUSE and create a bot with an authenticated POST request to `/api/bots/create/` using your FUSE session and CSRF token. Send JSON such as `{"name":"My helper bot"}`. The response contains the bot token once; copy it immediately and store it in an environment variable. The token is not included in the bot list response.
+1. Sign in to FUSE.
+2. Create a bot with an authenticated `POST /api/bots/create/` request. Send JSON: `{"name":"My helper bot"}`.
+3. Save the returned token immediately. It is only returned at creation or regeneration.
+4. Install the bot in a server you own using `POST /api/bots/{bot_id}/install/` and JSON: `{"server_id":123}`.
+5. Store the token in an environment variable. Never commit it to source control.
 
-Install the bot into a FUSE server that you own with an authenticated POST request to `/api/bots/{bot_id}/install/` and JSON `{"server_id":123}`. The first SDK release supports text channels in installed servers. A dedicated graphical bot-management page is not included yet.
+Bot management endpoints use your normal FUSE session and CSRF protection. Bot runtime endpoints use the bot token as a Bearer token.
 
-## Quick start
+## Quick start (synchronous)
 
-    import os
-    from fusebot import FuseBot
+```python
+import os
+from fusebot import FuseBot
 
-    bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])
+bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])
+
+@bot.command("start")
+def start(message):
+    message.reply("Hello! I am running on FUSE.")
+
+@bot.command("help")
+def help_command(message):
+    message.reply("Available commands: /start, /help")
+
+@bot.on_message
+def on_message(message):
+    if message.text.lower() == "hello":
+        message.reply("Hi!")
+
+bot.run_polling()
+```
+
+## Asyncio
+
+```python
+import asyncio
+import os
+from fusebot import AsyncFuseBot
+
+async def main():
+    bot = AsyncFuseBot(os.environ["FUSE_BOT_TOKEN"])
 
     @bot.command("start")
-    def start(message):
-        message.reply("Hello from Fusebot!")
+    async def start(message):
+        await message.reply("Hello from async Fusebot!")
 
-    @bot.on_message
-    def on_message(message):
-        if message.text.lower() == "hello":
-            message.reply("Hi!")
+    await bot.run_polling()
 
-    bot.run_polling()
+asyncio.run(main())
+```
 
-## Send a message
+## Client methods
 
-    bot.send_message(channel_id=123, text="Hello FUSE!")
+### Identity and discovery
 
-## Message fields
+- `get_me()` — validate the token and get bot identity.
+- `get_servers()` — list servers where the bot is installed.
+- `get_channels(server_id)` — list text channels in an installed server.
+- `get_messages(channel_id, before=None, limit=30)` — read recent messages.
 
-Each handler receives a FuseMessage with `update_id`, `channel_id`, `chat_id`, `server_id`, `text`, `sender`, and `created_at`. Call `message.reply(text)` to answer in the same channel. The polling cursor is the last update ID successfully returned to the SDK; passing an offset acknowledges and removes older updates for that bot.
+### Messaging
 
-## API coverage in 0.1
+- `send_message(channel_id, text, reply_to=None, attachment=None, extra=None)`
+- `send_photo(channel_id, file_path, caption="")`
+- `send_audio(channel_id, file_path, caption="")`
+- `send_file(channel_id, file_path, caption="")`
+- `edit_message(channel_id, message_id, text)`
+- `delete_message(channel_id, message_id)`
+- `react(channel_id, message_id, emoji)`
+- `vote(channel_id, message_id, choice)`
 
-- `get_me()` — check the bot token and read bot identity.
-- `get_updates(offset, limit)` — read new messages from installed servers.
-- `send_message(channel_id, text)` — send text to an installed text channel.
-- `@bot.command("start")` — register a slash-command handler.
-- `@bot.on_message` — register a general message handler.
-- `run_polling()` / `stop_polling()` — receive updates continuously.
+A bot can edit or delete only messages it authored. Reactions and votes use the bot's own FUSE identity.
 
-The initial release intentionally supports text messages in server channels only. Direct-message bots, attachments, interactive buttons, WebSockets, and webhook delivery are not part of this release.
+### Rich messages
 
-## Run SDK tests
+```python
+bot.create_poll(123, "Choose a feature", ["Themes", "Stickers", "Voice"])
+bot.create_raffle(123, "FUSE premium", winners_count=1)
+bot.create_location(123, 50.1109, 8.6821, "Frankfurt")
+bot.create_music_card(123, "Track title", "Artist", audio_path="track.mp3")
+```
 
-From the repository root:
+Music cards require an audio attachment. Attachments are encoded as data URLs and are subject to FUSE's server-side size and MIME-type validation.
 
-    python -m unittest discover -s fusebot/tests
+### Message handlers
 
-Run the backend API tests from the backend environment:
+```python
+@bot.on_message
+def every_message(message):
+    print(message.sender, message.text)
 
-    python backend/manage.py test bots
+@bot.command("ping")
+def ping(message):
+    message.reply("Pong!")
+```
+
+Each `FuseMessage` exposes:
+
+- `id`, `update_id`, `channel_id`, `chat_id`, `server_id`
+- `text`, `sender`, `created_at`
+- `attachment`, `extra`, `reply_to`
+- `reply(text)`, `react(emoji)`, `edit(text)`, `delete()`
+
+The `edit()` and `delete()` helpers work only for messages authored by the bot.
+
+## Polling and update acknowledgement
+
+`run_polling()` continuously calls `get_updates()`. The SDK advances its update offset after dispatching each update. Calling `get_updates(offset=N)` acknowledges and removes that bot's updates up to N. If you call the low-level method yourself, persist the last processed update ID and pass it as the next offset.
+
+Use `stop_polling()` to stop the synchronous polling loop. The async client exposes the same method set and an awaitable `run_polling()`.
+
+## Error handling
+
+API and connection failures raise `FuseAPIError`. It exposes:
+
+- `message` — human-readable error
+- `status_code` — HTTP status, when available
+- `payload` — response JSON, when available
+
+```python
+from fusebot import FuseBot, FuseAPIError
+
+bot = FuseBot("YOUR_TOKEN")
+try:
+    print(bot.get_me())
+except FuseAPIError as error:
+    print(error.status_code, error)
+```
+
+## Current API scope
+
+This release supports text channels in servers where the bot is installed:
+
+- Bot identity, server and channel discovery
+- Polling message updates
+- Text, image, audio and file attachments
+- Replies, message edits and deletions
+- Reactions
+- Polls, raffles, location cards and music cards
+
+Direct-message conversations, webhook delivery, interactive buttons, stage voice/video controls, and moderation or server-administration actions are not exposed through the bot API yet.
 
 ## Security
 
-Never publish your bot token or commit it to source control. If a token is exposed, regenerate it from the authenticated FUSE account. Bots can only send messages to text channels in servers where they have been installed. Server installation is restricted to the server owner.
+- Treat the bot token like a password.
+- Use environment variables or a secret manager.
+- Regenerate the token immediately if it is exposed.
+- Only install bots in servers you own.
+- Do not give the bot more server permissions than it needs.
+
+## Tests
+
+From the repository root:
+
+```bash
+python -m unittest discover -s fusebot/tests
+python backend/manage.py test bots
+```
