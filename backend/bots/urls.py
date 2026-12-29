@@ -15,4 +15,5 @@ urlpatterns = [
     path("api/bot/channels/<int:channel_id>/messages/<int:message_id>/", views.bot_message_action, name="bot_message_action"),
     path("api/bot/channels/<int:channel_id>/messages/<int:message_id>/react/", views.bot_react, name="bot_react"),
     path("api/bot/channels/<int:channel_id>/messages/<int:message_id>/vote/", views.bot_vote, name="bot_vote"),
+    path("api/bot/channels/<int:channel_id>/messages/<int:message_id>/draw/", views.bot_draw_raffle, name="bot_draw_raffle"),
 ]
