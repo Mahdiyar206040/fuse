@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from fusebot import FuseBot, FuseMessage
+from fusebot import AsyncFuseBot, FuseBot, FuseMessage
 
 
 class FuseBotClientTests(unittest.TestCase):
@@ -13,7 +13,7 @@ class FuseBotClientTests(unittest.TestCase):
         self.bot = FuseBot("fuse_test_token", base_url="https://example.test")
 
     def tearDown(self):
-        self.bot.session.close()
+        self.bot.close()
 
     def test_send_message_uses_bot_api(self):
         response = Mock()
@@ -30,15 +30,37 @@ class FuseBotClientTests(unittest.TestCase):
         received = []
         self.bot.command("start")(lambda message: received.append(message.text))
         self.bot._dispatch({"update_id": 1, "type": "message", "message": {
-            "channel_id": 4, "server_id": 2, "text": "/start", "sender": {"username": "tester"}
+            "id": 8, "channel_id": 4, "server_id": 2, "text": "/start",
+            "sender": {"username": "tester"}
         }})
         self.assertEqual(received, ["/start"])
 
-    def test_message_reply_targets_same_channel(self):
+    def test_message_reply_targets_same_channel_and_message(self):
         self.bot.send_message = Mock(return_value={"message_id": 9})
-        message = FuseMessage(self.bot, 1, 44, 2, "hello", {}, "")
+        message = FuseMessage(
+            bot=self.bot, update_id=1, id=44, channel_id=12, server_id=2, text="hello"
+        )
         message.reply("reply")
-        self.bot.send_message.assert_called_once_with(44, "reply")
+        self.bot.send_message.assert_called_once_with(
+            12, "reply", reply_to=44, attachment=None, extra=None
+        )
+
+    def test_edit_and_delete_use_message_routes(self):
+        self.bot._request = Mock(return_value={"ok": True})
+        self.bot.edit_message(12, 44, "updated")
+        self.bot._request.assert_called_with(
+            "PATCH", "/api/bot/channels/12/messages/44/", json={"text": "updated"}
+        )
+        self.bot.delete_message(12, 44)
+        self.bot._request.assert_called_with(
+            "DELETE", "/api/bot/channels/12/messages/44/"
+        )
+
+    def test_async_client_exposes_async_api(self):
+        async_bot = AsyncFuseBot("fuse_test_token", base_url="https://example.test")
+        self.assertTrue(hasattr(async_bot, "run_polling"))
+        self.assertTrue(hasattr(async_bot, "send_message"))
+        async_bot._client.close()
 
 
 if __name__ == "__main__":
