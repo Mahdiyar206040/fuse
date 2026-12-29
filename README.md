@@ -151,7 +151,7 @@ The following should **not** be assumed to exist in the current implementation:
 - Push notifications
 - End-to-end encryption
 - WebSocket-based real-time messaging
-- Bots, integrations, or a public developer API
+- Direct-message bots, webhook delivery, and third-party integrations
 - Mobile native applications
 
 These may be considered for future development, but they are not described as current capabilities.
@@ -361,6 +361,10 @@ Current public deployment URL: [https://fuse-messenger.onrender.com](https://fus
 
 Security features in code do not replace a full security audit, production monitoring, backups, rate-limit review, or deployment hardening.
 
+## Bots and developer API
+
+The initial Fusebot release adds a token-authenticated Bot API and an official Python SDK for text channels in community servers. Create a bot through the authenticated `POST /api/bots/create/` endpoint, install it into a server you own with `POST /api/bots/{bot_id}/install/`, then use `GET /api/bot/getUpdates/` and `POST /api/bot/sendMessage/` with a Bearer token. Tokens are displayed only when created or regenerated. See [the Fusebot SDK guide](fusebot/README.md) for installation and examples. Direct-message bots, webhooks, attachments, and interactive buttons are not included in this initial release.
+
 ## API overview
 
 All application API routes are served by Django. Authenticated routes require a valid session unless noted.
@@ -379,6 +383,13 @@ All application API routes are served by Django. Authenticated routes require a 
 | POST | `/api/auth/google/activation-email/` | Request Google-account activation email |
 | GET | `/api/auth/me/` | Get current session user |
 | POST | `/api/auth/logout/` | Sign out |
+| GET | `/api/bots/` | List bots owned by the current user |
+| POST | `/api/bots/create/` | Create a bot and issue its one-time token |
+| POST | `/api/bots/{id}/token/` | Regenerate a bot token |
+| POST | `/api/bots/{id}/install/` | Install a bot into a server owned by the current user |
+| GET | `/api/bot/getMe/` | Get bot identity using a Bearer token |
+| GET | `/api/bot/getUpdates/` | Poll new messages from installed servers |
+| POST | `/api/bot/sendMessage/` | Send a text message to an installed text channel |
 | GET | `/api/conversations/` | List the user's conversations |
 | POST | `/api/conversations/create/` | Create a direct or group conversation |
 | GET | `/api/conversations/{id}/messages/` | Retrieve direct/group messages |
