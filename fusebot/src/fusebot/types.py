@@ -9,6 +9,7 @@ class FuseMessage:
     id: int = 0
     channel_id: int = 0
     server_id: int = 0
+    conversation_id: int = 0
     text: str = ""
     sender: dict = field(default_factory=dict)
     created_at: str = ""
@@ -19,7 +20,7 @@ class FuseMessage:
     @property
     def chat_id(self):
         """Alias for channel_id."""
-        return self.channel_id
+        return self.conversation_id or self.channel_id
 
     @property
     def author(self):
@@ -28,6 +29,11 @@ class FuseMessage:
 
     def reply(self, text="", *, attachment=None, extra=None):
         """Reply in the same channel, quoting this message."""
+        if self.conversation_id:
+            return self.bot.send_conversation_message(
+                self.conversation_id, text, reply_to=self.id or None,
+                attachment=attachment, extra=extra,
+            )
         return self.bot.send_message(
             self.channel_id, text, reply_to=self.id or None,
             attachment=attachment, extra=extra,
@@ -35,12 +41,18 @@ class FuseMessage:
 
     def react(self, emoji):
         """React to this message as the bot."""
+        if self.conversation_id:
+            return self.bot.react_dm(self.conversation_id, self.id, emoji)
         return self.bot.react(self.channel_id, self.id, emoji)
 
     def edit(self, text):
         """Edit this message if it was authored by this bot."""
+        if self.conversation_id:
+            return self.bot.edit_dm_message(self.conversation_id, self.id, text)
         return self.bot.edit_message(self.channel_id, self.id, text)
 
     def delete(self):
         """Delete this message if it was authored by this bot."""
+        if self.conversation_id:
+            return self.bot.delete_dm_message(self.conversation_id, self.id)
         return self.bot.delete_message(self.channel_id, self.id)
