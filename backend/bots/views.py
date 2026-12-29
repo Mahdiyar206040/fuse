@@ -11,7 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from accounts.models import Channel, ChannelMessage, Reaction, Server, ServerMember, UserSettings
-from accounts.views import _attachment_valid, _clean_extra, _member_can_send_channel, _message_dict
+from accounts.views import _attachment_valid, _clean_extra, _do_draw, _member_can_send_channel, _message_dict
 from .models import Bot, BotInstallation, BotUpdate
 
 
@@ -368,3 +368,22 @@ def bot_vote(request, channel_id, message_id):
             joined = True
         return JsonResponse({"ok": True, "result": {"joined": joined}})
     return _error("message_is_not_poll_or_raffle")
+
+
+
+@csrf_exempt
+@require_POST
+def bot_draw_raffle(request, channel_id, message_id):
+    bot = _authenticated_bot(request)
+    if not bot:
+        return _error("invalid_bot_token", 401)
+    channel = _bot_channel(bot, channel_id)
+    if not channel:
+        return _error("channel_not_found_or_not_installed", 404)
+    message = ChannelMessage.objects.filter(
+        pk=message_id, channel=channel, sender=bot.bot_user
+    ).first()
+    if not message:
+        return _error("raffle_not_found_or_not_owned", 404)
+    request.user = bot.bot_user
+    return _do_draw(request, message)
