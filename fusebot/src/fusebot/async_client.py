@@ -120,6 +120,7 @@ class AsyncFuseBot:
         while not self._stopping:
             try:
                 updates = await self.get_updates(offset=self._offset, limit=limit)
+                handler_failed = False
                 for update in updates:
                     update_id = int(update.get("update_id", 0))
                     try:
@@ -128,7 +129,11 @@ class AsyncFuseBot:
                         logger.exception("Async Fusebot handler failed")
                         if raise_errors:
                             raise
+                        handler_failed = True
+                        break
                     self._offset = max(self._offset, update_id)
+                if handler_failed:
+                    await asyncio.sleep(max(0.5, float(interval)))
             except FuseAPIError:
                 logger.exception("Async Fusebot polling failed")
                 if raise_errors:
