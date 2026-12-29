@@ -134,6 +134,8 @@ def bot_get_updates(request):
         limit = min(100, max(1, int(request.GET.get("limit", "50"))))
     except ValueError:
         return _error("invalid_offset_or_limit")
+    if offset:
+        BotUpdate.objects.filter(installation__bot=bot, id__lte=offset).delete()
     rows = BotUpdate.objects.filter(installation__bot=bot, id__gt=offset).order_by("id")[:limit]
     updates = [{"update_id": row.pk, **row.payload} for row in rows]
     return JsonResponse({"ok": True, "result": updates})
