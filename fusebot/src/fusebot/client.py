@@ -27,7 +27,7 @@ class FuseBot:
     """
 
     def __init__(self, token, base_url="https://fuse-messenger.onrender.com", timeout=20,
-                 session=None, user_agent="Fusebot-Python/0.2.0"):
+                 session=None, user_agent="Fusebot-Python/0.3.0"):
         if not isinstance(token, str) or not token.strip():
             raise ValueError("A bot token is required")
         self.base_url = base_url.rstrip("/") + "/"
