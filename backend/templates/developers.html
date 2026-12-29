@@ -1,29 +1,38 @@
-{% load static %}
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a16"><meta name="description" content="مرکز رسمی توسعه‌دهندگان FUSE؛ ساخت ربات با Fusebot، مستندات و ابزارهای توسعه."><title>FUSE Developers</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="stylesheet" href="{% static 'site/developers.css' %}?v=20261229hub3"></head><body>
-<header class="top" id="top"><a class="brand" href="/" aria-label="FUSE home">FUSE <small>DEVELOPER HUB</small></a><nav><a href="#sdks">کتابخانه‌ها</a><a href="#capabilities">قابلیت‌ها</a><a href="#console">داشبورد ربات‌ها</a><a href="#wiki">مستندات</a><a class="nav-back" href="/">بازگشت به FUSE ↗</a></nav></header>
-<main><section class="hero"><div class="hero-copy"><small class="eyebrow"><i></i> FUSE BOT PLATFORM · DEVELOPER HUB</small><h1>قدرت ساختن،<br><em>در دستان توست.</em></h1><p>ابزارها، کتابخانه‌ها و راهنماهای رسمی برای ساخت تجربه‌های تازه در FUSE. از اولین خط کد تا انتشار رباتت، همه‌چیز از اینجا شروع می‌شود.</p><div class="hero-actions"><a class="cta" href="#sdks">کشف ابزارهای توسعه <span>↗</span></a><a class="ghost" href="#wiki">رفتن به مستندات</a></div><div class="facts"><span>01 / BUILD</span><span>02 / CONNECT</span><span>03 / CREATE</span></div></div><div class="hero-art" aria-label="تصویر گرافیکی انتزاعی از ابزارهای توسعه FUSE"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-glow"></div><div class="art-core"><b>F</b><span>FUSE</span></div><div class="float-chip chip-code">&lt;/&gt; <small>YOUR CODE</small></div><div class="float-chip chip-api"><span class="pulse"></span> BOT API <small>CONNECTED</small></div><div class="float-chip chip-python">Py <small>SDK</small></div><div class="art-caption">BUILD SOMETHING<br><strong>EXTRAORDINARY.</strong></div></div></section>
-<section class="sdk-section" id="sdks"><div class="sdk-heading"><div><small class="eyebrow">CHOOSE YOUR STACK / 01</small><h2>با زبان خودت توسعه بده.</h2><p>ابزار مناسب را انتخاب کن و وارد دنیای ساخت ربات‌های FUSE شو.</p></div><span class="sdk-count">03 LANGUAGES · 01 AVAILABLE</span></div><div class="sdk-grid">
-<article class="sdk-card sdk-python"><div class="sdk-card-top"><div class="language-icon python-icon"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg" alt="Python logo" loading="lazy"></div><span class="status available"><i></i> در دسترس</span></div><h3>Python</h3><p>با کتابخانه رسمی Fusebot، سریع و ساده ربات بساز.</p><div class="sdk-meta"><span>Python 3.10+</span><span>v0.3.0</span><span>Sync + Async</span></div><a href="#wiki" class="sdk-link">مشاهده مستندات <b>↗</b></a></article>
-<article class="sdk-card sdk-soon"><div class="sdk-card-top"><div class="language-icon js-icon"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" alt="JavaScript logo" loading="lazy"></div><span class="status soon"><i></i> به‌زودی</span></div><h3>JavaScript</h3><p>ساخت ربات‌های FUSE با اکوسیستم JavaScript و Node.js.</p><div class="sdk-meta"><span>Node.js</span><span>SDK planned</span></div><span class="sdk-link disabled-link">در حال آماده‌سازی <b>⌁</b></span><div class="soon-ribbon">COMING SOON</div></article>
-<article class="sdk-card sdk-soon"><div class="sdk-card-top"><div class="language-icon java-icon"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg" alt="Java logo" loading="lazy"></div><span class="status soon"><i></i> به‌زودی</span></div><h3>Java</h3><p>ابزارهای توسعه برای ساخت ربات با زبان Java.</p><div class="sdk-meta"><span>JVM</span><span>SDK planned</span></div><span class="sdk-link disabled-link">در حال آماده‌سازی <b>⌁</b></span><div class="soon-ribbon">COMING SOON</div></article>
-</div></section>
-<section class="quickstart-band" id="quickstart"><div class="quickstart-copy"><small>START BUILDING / 02</small><h2>اولین رباتت، فقط چند خط کد فاصله دارد.</h2><p>Fusebot را نصب کن، توکن را امن نگه دار و اولین دستور را اجرا کن.</p><a href="#first">شروع آموزش <b>↗</b></a></div><div class="quickstart-terminal"><div class="termhead">● ● ● <span>your_bot.py</span></div><pre>from fusebot import FuseBot
+{% load static %}<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a16"><meta name="description" content="مرکز رسمی توسعه‌دهندگان FUSE؛ مستندات جامع Fusebot SDK، آموزش ساخت ربات و مرجع API."><title>FUSE Developer Hub</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="{% static 'site/developers.css' %}?v=20261229wiki4"></head>
+<body><header class="top"><a class="brand" href="/"><span class="brand-mark"><img src="{% static 'site/assets/fuse-developer-mark.svg' %}" alt=""></span><span>FUSE <small>DEVELOPER HUB</small></span></a><nav><a href="#sdks">کتابخانه‌ها</a><a href="#capabilities">قابلیت‌ها</a><a href="#wiki">ویکی و آموزش</a><a class="nav-back" href="/">بازگشت به FUSE ↗</a></nav></header>
+<main>
+<section class="hero"><div class="hero-copy"><small class="eyebrow"><i></i> FUSE BOT PLATFORM · DEVELOPER HUB</small><h1>ایده‌ات را به<br><em>یک ربات واقعی تبدیل کن.</em></h1><p>مرجع رسمی توسعه برای ساخت ربات‌های FUSE؛ از نصب SDK و امن‌سازی توکن تا دریافت رویدادها، پیام‌رسانی و ساخت تجربه‌های تعاملی.</p><div class="hero-actions"><a class="cta" href="#wiki">شروع یادگیری <span>↗</span></a><a class="ghost" href="#sdks">کتابخانه‌ها و ابزارها</a></div><div class="facts"><span>01 / LEARN</span><span>02 / BUILD</span><span>03 / SHIP</span></div></div><div class="hero-art logo-hero"><div class="logo-halo"></div><img src="{% static 'site/assets/fuse-developer-mark.svg' %}" alt="لوگوی اختصاصی FUSE Developer Hub"><span class="float-chip chip-code">&lt;/&gt; <small>BUILD WITH FUSE</small></span><span class="float-chip chip-api"><i class="pulse"></i> BOT API <small>DOCUMENTED</small></span><span class="art-caption">TOOLS FOR<br><b>CREATORS.</b></span></div></section>
+<section class="sdk-section" id="sdks"><div class="sdk-heading"><div><small class="eyebrow">SDK ECOSYSTEM / 01</small><h2>با زبان خودت توسعه بده.</h2><p>کتابخانه رسمی فعلی و مسیرهای در حال توسعه را ببین.</p></div><span class="sdk-count">03 LANGUAGES · 01 AVAILABLE</span></div><div class="sdk-grid">
+<article class="sdk-card sdk-python"><div class="sdk-card-top"><div class="language-icon"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg" alt="Python" loading="lazy"></div><span class="status available">● در دسترس</span></div><h3>Python</h3><p>SDK رسمی برای ساخت ربات با رابط همگام و ناهمگام.</p><div class="sdk-meta"><span>Python 3.10+</span><span>v0.3.0</span><span>Sync + Async</span></div><a href="#install" class="sdk-link">مشاهده راهنمای نصب ↗</a></article>
+<article class="sdk-card sdk-soon"><div class="sdk-card-top"><div class="language-icon"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg" alt="JavaScript" loading="lazy"></div><span class="status soon">به‌زودی</span></div><h3>JavaScript</h3><p>مسیر توسعه SDK برای Node.js و اکوسیستم JavaScript.</p><div class="sdk-meta"><span>Node.js</span><span>SDK planned</span></div><span class="sdk-link disabled-link">در حال آماده‌سازی</span></article>
+<article class="sdk-card sdk-soon"><div class="sdk-card-top"><div class="language-icon"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg" alt="Java" loading="lazy"></div><span class="status soon">به‌زودی</span></div><h3>Java</h3><p>مسیر توسعه ابزارهای ربات‌سازی برای پلتفرم JVM.</p><div class="sdk-meta"><span>JVM</span><span>SDK planned</span></div><span class="sdk-link disabled-link">در حال آماده‌سازی</span></article></div></section>
+<section class="quickstart-band"><div class="quickstart-copy"><small>QUICK START / 02</small><h2>اولین رباتت را با چند خط کد اجرا کن.</h2><p>Fusebot را نصب کن، توکن را از متغیر محیطی بخوان و اولین دستور را ثبت کن.</p><a href="#first">رفتن به آموزش کامل ↗</a></div><div class="quickstart-terminal"><div class="termhead">● ● ● <span>bot.py</span></div><pre>import os
+from fusebot import FuseBot
 
-bot = FuseBot(TOKEN)
+bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])
 
 @bot.command("hello")
 def hello(message):
-    message.reply("Hello, FUSE!")
+    message.reply("Hello from FUSE!")
 
-bot.run_polling()</pre><div class="termfoot">● FUSE SDK · PYTHON</div></div></section>
-<section class="capabilities-section" id="capabilities"><div class="capabilities-head"><div><small class="eyebrow">WHAT YOU CAN BUILD / 02</small><h2>ابزارهایی برای ساختن، نه فقط شروع کردن.</h2><p>قابلیت‌های مستندشده نسخه فعلی Fusebot را یک‌جا ببین.</p></div><div class="capability-stamp"><b>FUSE</b><span>BOT PLATFORM</span><i></i><small>SDK 0.3.0</small></div></div><div class="capability-grid"><article class="capability-card"><div class="cap-icon">⌘</div><small>01 / BOT FOUNDATION</small><h3>ساخت و مدیریت ربات</h3><p>ساخت ربات از داشبورد، دریافت توکن، نصب در سرور و بازتولید توکن در صورت نیاز.</p><div class="cap-tags"><span>Bot identity</span><span>Token control</span><span>Server install</span></div></article><article class="capability-card"><div class="cap-icon">↯</div><small>02 / EVENT SYSTEM</small><h3>دریافت رویدادها</h3><p>دریافت آپدیت‌ها با Polling و تعریف handler برای پیام‌های عمومی یا دستورهای مشخص.</p><div class="cap-tags"><span>Polling</span><span>Commands</span><span>Handlers</span></div></article><article class="capability-card"><div class="cap-icon">✉</div><small>03 / MESSAGING</small><h3>تعامل و پیام‌رسانی</h3><p>ارسال پیام، پاسخ به پیام‌ها و تعامل در کانال‌ها یا گفت‌وگوهای خصوصی.</p><div class="cap-tags"><span>Channels</span><span>Direct messages</span><span>Replies</span></div></article><article class="capability-card"><div class="cap-icon">◫</div><small>04 / RICH CONTENT</small><h3>محتوای غنی</h3><p>استفاده از پیوست‌ها، واکنش‌ها، نظرسنجی و کارت‌های تعاملی پشتیبانی‌شده در SDK.</p><div class="cap-tags"><span>Attachments</span><span>Reactions</span><span>Polls</span></div></article><article class="capability-card"><div class="cap-icon">⌁</div><small>05 / FLEXIBLE RUNTIME</small><h3>همگام و ناهمگام</h3><p>استفاده از FuseBot برای کد همگام و AsyncFuseBot برای برنامه‌های مبتنی بر asyncio.</p><div class="cap-tags"><span>FuseBot</span><span>AsyncFuseBot</span><span>Python 3.10+</span></div></article><article class="capability-card"><div class="cap-icon">◇</div><small>06 / API ACCESS</small><h3>دسترسی به داده‌های FUSE</h3><p>دریافت اطلاعات ربات، سرورها، کانال‌ها، پیام‌ها و گفت‌وگوهای خصوصی با متدهای SDK.</p><div class="cap-tags"><span>getMe</span><span>getServers</span><span>getChannels</span></div></article></div><div class="capability-note"><span class="note-mark">i</span><p><b>شفافیت نسخه:</b> قابلیت‌های بالا مربوط به Fusebot 0.3.0 هستند. برای JavaScript و Java هنوز SDK منتشرشده‌ای وجود ندارد.</p></div></section><section class="workflow-section" id="workflow"><div class="workflow-intro"><small class="eyebrow">FROM IDEA TO ONLINE / 03</small><h2>مسیر ساخت ربات در FUSE</h2><p>چهار قدم مشخص برای شروع توسعه.</p></div><div class="workflow-steps"><article><span>01</span><div class="workflow-symbol">＋</div><h3>ساخت ربات</h3><p>در داشبورد، نام ربات را ثبت و هویت آن را ایجاد کن.</p></article><article><span>02</span><div class="workflow-symbol">⌑</div><h3>دریافت توکن</h3><p>توکن را هنگام ایجاد ذخیره و در متغیر محیطی نگهداری کن.</p></article><article><span>03</span><div class="workflow-symbol">⌘</div><h3>کدنویسی</h3><p>Fusebot را نصب کن و handlerها و رفتار ربات را پیاده کن.</p></article><article><span>04</span><div class="workflow-symbol">↗</div><h3>اتصال و اجرا</h3><p>ربات را به سرور خودت اضافه کن و برنامه را اجرا نگه دار.</p></article></div></section><section class="section" id="console"><div class="heading"><small>CONTROL CENTER / 01</small><h2>مدیریت ربات‌ها</h2><p>برای ساخت و مدیریت ربات‌ها با حساب FUSE وارد شو.</p></div><div class="columns"><div class="panel"><h3>ساخت ربات جدید</h3><form id="createBotForm"><label for="botName">نام نمایشی ربات</label><input id="botName" maxlength="40" placeholder="مثلاً FUSE Helper" required><button class="cta" type="submit">ساخت ربات ↗</button></form><div id="tokenBox" hidden><h4>توکن جدید — فقط همین بار نمایش داده می‌شود</h4><code id="newToken"></code><button class="ghost" id="copyToken" type="button">کپی توکن</button><p class="warning">توکن را مثل رمز عبور محرمانه نگه دار. در صورت افشا، بازتولیدش کن.</p></div></div><div class="panel"><div class="listhead"><h3>ربات‌های ساخته‌شده</h3><button class="ghost" id="refreshBots" type="button">↻ بروزرسانی</button></div><div id="botList" class="empty">برای مشاهده ربات‌ها وارد حساب FUSE شو.</div></div></div><p id="notice" role="status"></p></section>
-<section class="section wiki-section" id="wiki"><div class="heading"><small>KNOWLEDGE BASE / 03</small><h2>ویکی جامع Fusebot</h2><p>راهنمای نصب، شروع سریع، مرجع متدها، مثال‌ها و عیب‌یابی.</p></div><div class="wiki"><aside><input id="searchDocs" placeholder="جستجو در ویکی…"><a href="#intro">معرفی</a><a href="#install">نصب</a><a href="#token">توکن و امنیت</a><a href="#first">اولین ربات</a><a href="#handlers">دستورها و هندلرها</a><a href="#polling">Polling و آپدیت‌ها</a><a href="#server">سرورها و کانال‌ها</a><a href="#dm">پیام خصوصی</a><a href="#messages">پیام‌ها و پیوست‌ها</a><a href="#rich">محتوای پیشرفته</a><a href="#async">AsyncFuseBot</a><a href="#errors">خطاها</a><a href="#limits">محدودیت‌ها</a></aside><article id="wikiContent">
-<section id="intro"><h2>معرفی Fusebot</h2><p>Fusebot کتابخانه رسمی پایتون برای ساخت ربات در FUSE Messenger است. نسخه 0.3.0 رابط همگام FuseBot و رابط asyncio با نام AsyncFuseBot را ارائه می‌دهد.</p><p>قابلیت‌ها: دریافت آپدیت، هندلر پیام و دستور، ارسال پیام و فایل، پیام خصوصی، واکنش، نظرسنجی، کارت مکان و موسیقی.</p><p class="note">پیش‌نیاز: Python 3.10 یا جدیدتر. مجوز: MIT.</p></section>
-<section id="install"><h2>نصب و پیش‌نیازها</h2><p>نصب نسخه منتشرشده از PyPI:</p><pre>python -m pip install fusebot</pre><p>نصب مستقیم از سورس مخزن:</p><pre>python -m pip install ./fusebot</pre><p>بررسی نسخه:</p><pre>python -c "import fusebot; print(fusebot.__version__)"</pre></section>
-<section id="token"><h2>ساخت ربات و احراز هویت</h2><ol><li>در حساب FUSE یک ربات بساز.</li><li>توکن برگشتی را همان لحظه ذخیره کن؛ بعداً قابل مشاهده نیست.</li><li>ربات را در سروری که مالک آن هستی نصب کن.</li><li>توکن را در متغیر محیطی قرار بده و به FuseBot بده.</li></ol><pre>import os
+bot.run_polling()</pre><div class="termfoot">● FUSEBOT · PYTHON SDK</div></div></section>
+<section class="capabilities-section" id="capabilities"><div class="capabilities-head"><div><small class="eyebrow">BOT API CAPABILITIES / 03</small><h2>ابزارهایی برای ساخت تجربه‌های واقعی.</h2><p>قابلیت‌های SDK نسخه 0.3.0 و محدوده فعلی Bot API.</p></div></div><div class="capability-grid">
+<article class="capability-card"><div class="cap-icon">⌘</div><small>01 / IDENTITY</small><h3>هویت و اطلاعات ربات</h3><p>اعتبارسنجی توکن و دریافت اطلاعات حساب ربات با get_me و مشاهده سرورهای نصب‌شده.</p><div class="cap-tags"><span>get_me()</span><span>get_servers()</span></div></article>
+<article class="capability-card"><div class="cap-icon">↯</div><small>02 / EVENTS</small><h3>رویدادها و فرمان‌ها</h3><p>دریافت پیام‌های جدید از طریق polling و اتصال handler به پیام‌ها یا فرمان‌های مشخص.</p><div class="cap-tags"><span>Polling</span><span>@command</span><span>@on_message</span></div></article>
+<article class="capability-card"><div class="cap-icon">✉</div><small>03 / MESSAGING</small><h3>پیام‌رسانی کامل</h3><p>ارسال پیام، پاسخ به پیام، ویرایش یا حذف پیام‌های خود ربات و واکنش به پیام‌ها.</p><div class="cap-tags"><span>Reply</span><span>Edit</span><span>Delete</span><span>React</span></div></article>
+<article class="capability-card"><div class="cap-icon">◫</div><small>04 / MEDIA</small><h3>فایل و رسانه</h3><p>ارسال تصویر، صوت و فایل به کانال‌های متنی سرورهایی که ربات در آن‌ها نصب شده است.</p><div class="cap-tags"><span>Photo</span><span>Audio</span><span>File</span></div></article>
+<article class="capability-card"><div class="cap-icon">◎</div><small>05 / COMMUNITY</small><h3>تعامل با جامعه</h3><p>دسترسی به کانال‌ها، گفت‌وگوهای خصوصی مجاز، نظرسنجی‌ها و رأی‌های ربات.</p><div class="cap-tags"><span>Channels</span><span>DM</span><span>Polls</span></div></article>
+<article class="capability-card"><div class="cap-icon">⌁</div><small>06 / RUNTIME</small><h3>دو مدل اجرای برنامه</h3><p>استفاده از FuseBot برای برنامه‌های همگام یا AsyncFuseBot برای پروژه‌های asyncio.</p><div class="cap-tags"><span>FuseBot</span><span>AsyncFuseBot</span></div></article>
+</div><p class="capability-note">محدوده نسخه فعلی: webhook، دکمه‌های تعاملی، کنترل Stage و عملیات مدیریت یا moderation سرور هنوز در Bot API ارائه نشده‌اند.</p></section>
+<section class="wiki-section" id="wiki"><div class="wiki-title"><div><small class="eyebrow">DOCUMENTATION / 04</small><h2>ویکی توسعه‌دهندگان FUSE</h2><p>راهنمای قدم‌به‌قدم، مثال‌های کاربردی و مرجع متدهای SDK در یکجا.</p></div><div class="wiki-search"><span>⌕</span><input id="searchDocs" type="search" placeholder="جستجو در مستندات..."><kbd>CTRL K</kbd></div></div><div class="wiki-layout"><aside class="wiki-nav"><div class="wiki-nav-label">راهنمای شروع</div><a href="#intro">معرفی Fusebot</a><a href="#install">نصب و پیش‌نیازها</a><a href="#token">ساخت ربات و توکن</a><a href="#first">اولین ربات</a><div class="wiki-nav-label">مفاهیم اصلی</div><a href="#handlers">فرمان‌ها و هندلرها</a><a href="#polling">Polling و آپدیت‌ها</a><a href="#servers">سرورها و کانال‌ها</a><a href="#dm">پیام خصوصی</a><a href="#messages">پیام و پیوست</a><a href="#rich">محتوای غنی</a><div class="wiki-nav-label">توسعه حرفه‌ای</div><a href="#async">AsyncFuseBot</a><a href="#errors">خطا و عیب‌یابی</a><a href="#security">امنیت و انتشار</a><a href="#limits">محدودیت‌ها و FAQ</a></aside><article class="wiki-content" id="wikiContent">
+<section id="intro"><span class="doc-kicker">OVERVIEW · 01</span><h2>Fusebot چیست؟</h2><p>Fusebot کتابخانه رسمی Python برای ساخت ربات در پیام‌رسان FUSE است. این SDK ارتباط با Bot API را ساده می‌کند تا بتوانی به‌جای مدیریت مستقیم درخواست‌های HTTP، روی منطق ربات و تجربه کاربران تمرکز کنی.</p><p>نسخه 0.3.0 شامل کلاینت همگام <code>FuseBot</code> و کلاینت ناهمگام <code>AsyncFuseBot</code>، سیستم فرمان و هندلر، polling، پیام خصوصی، رسانه و محتوای غنی است.</p><div class="doc-callout"><b>پیش‌نیاز</b><span>Python 3.10 یا جدیدتر · مجوز MIT · نیازمند حساب FUSE و ربات ساخته‌شده</span></div></section>
+<section id="install"><span class="doc-kicker">GETTING STARTED · 02</span><h2>نصب و آماده‌سازی محیط</h2><p>برای نصب نسخه منتشرشده، در ترمینال اجرا کن:</p><pre><code>python -m pip install fusebot</code></pre><p>اگر از سورس مخزن استفاده می‌کنی، از ریشه پروژه نصب محلی انجام بده:</p><pre><code>python -m pip install ./fusebot</code></pre><p>برای اطمینان از نصب، ماژول را در Python وارد کن:</p><pre><code>python -c "from fusebot import FuseBot, AsyncFuseBot; print('Fusebot ready')"</code></pre><div class="doc-callout"><b>نکته محیط مجازی</b><span>بهتر است هر پروژه محیط مجازی جداگانه داشته باشد تا نسخه وابستگی‌ها با پروژه‌های دیگر تداخل نکند.</span></div></section>
+<section id="token"><span class="doc-kicker">BOT IDENTITY · 03</span><h2>ساخت ربات و مدیریت توکن</h2><ol><li>وارد حساب FUSE شو و از بخش توسعه‌دهندگان ربات جدید بساز.</li><li>توکن بازگشتی را همان لحظه در محل امن ذخیره کن؛ نمایش دوباره آن تضمین‌شده نیست.</li><li>ربات را فقط در سروری نصب کن که اجازه مدیریت یا نصب ربات در آن را داری.</li><li>توکن را در متغیر محیطی قرار بده و از کد بخوان.</li></ol><pre><code>import os
 from fusebot import FuseBot
-bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])</pre><p class="warning">توکن مانند رمز عبور است. آن را در Git، کد عمومی یا اسکرین‌شات منتشر نکن. با بازتولید توکن، توکن قبلی باطل می‌شود.</p><p>در درخواست‌های runtime، SDK از هدر Authorization با طرح Bearer استفاده می‌کند. مدیریت ساخت و نصب ربات از نشست کاربر FUSE انجام می‌شود.</p></section>
-<section id="first"><h2>اولین ربات</h2><pre>import os
+
+bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])</code></pre><p class="doc-warning">توکن محرمانه است. آن را در مخزن Git، فایل عمومی، پیام یا تصویر منتشر نکن. اگر افشا شد، فوراً آن را بازتولید کن؛ توکن قبلی دیگر معتبر نخواهد بود.</p><p>در درخواست‌های runtime، SDK از هدر Authorization با طرح Bearer استفاده می‌کند. ساخت و نصب ربات از نشست کاربر FUSE انجام می‌شود.</p></section>
+<section id="first"><span class="doc-kicker">YOUR FIRST BOT · 04</span><h2>اولین ربات کامل</h2><p>یک فایل به نام <code>bot.py</code> بساز و نمونه زیر را در آن قرار بده:</p><pre><code>import os
 from fusebot import FuseBot
 
 bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])
@@ -34,54 +43,76 @@ def start(message):
 
 @bot.command("help")
 def help_command(message):
-    message.reply("دستورها: /start و /help")
-
-bot.run_polling()</pre><p>فایل را با نام bot.py ذخیره و با دستور python bot.py اجرا کن.</p></section>
-<section id="handlers"><h2>دستورها و هندلرها</h2><p>برای ثبت دستور از decorator زیر استفاده کن:</p><pre>@bot.command("ping")
-def ping(message):
-    message.reply("Pong!")
+    message.reply("فرمان‌ها: /start و /help")
 
 @bot.on_message
+def on_message(message):
+    if message.text.lower() == "hello":
+        message.reply("Hi!")
+
+bot.run_polling()</code></pre><p>برنامه را با <code>python bot.py</code> اجرا کن. پس از شروع polling، پیام‌های جدید به handlerهای ثبت‌شده تحویل داده می‌شوند.</p></section>
+<section id="handlers"><span class="doc-kicker">COMMANDS & HANDLERS · 05</span><h2>فرمان‌ها و هندلرهای پیام</h2><p>با decorator فرمان، یک تابع را به نام دستور متصل کن. نام دستور بدون اسلش نوشته می‌شود:</p><pre><code>@bot.command("ping")
+def ping(message):
+    message.reply("Pong!")</code></pre><p>برای دریافت تمام پیام‌هایی که به ربات می‌رسند از <code>@bot.on_message</code> استفاده کن:</p><pre><code>@bot.on_message
 def every_message(message):
-    print(message.sender, message.text)</pre><p>هندلر دستور برای دستور ثبت‌شده اجرا می‌شود؛ در غیر این صورت هندلر عمومی on_message اجرا خواهد شد. متد on_command(name) نام مستعار command(name) است.</p><p>شیء FuseMessage شامل id، update_id، channel_id، server_id، conversation_id، text، sender، created_at، attachment، extra و reply_to است.</p></section>
-<section id="polling"><h2>Polling و دریافت آپدیت‌ها</h2><pre>bot.run_polling(interval=1.0, limit=50)</pre><p>run_polling به‌صورت پیوسته get_updates را صدا می‌زند و پیام‌ها را به handler می‌سپارد. متد get_updates(offset=None, limit=50) برای کنترل دستی در دسترس است. سقف limit در API برابر 100 است.</p><p>offset برای تأیید و حذف آپدیت‌های قدیمی‌تر استفاده می‌شود. در حالت دستی، شناسه آخرین آپدیت پردازش‌شده را ذخیره کن و در فراخوانی بعدی offset مناسب بده. برای توقف حلقه همگام از stop_polling() استفاده کن.</p></section>
-<section id="server"><h2>سرورها و کانال‌ها</h2><pre>me = bot.get_me()
+    print(message.sender, message.text)</code></pre><p>هر دو روش می‌توانند در یک ربات کنار هم استفاده شوند. بهتر است handlerها کوتاه باشند و کارهای زمان‌بر را به توابع جداگانه بسپارند.</p></section>
+<section id="polling"><span class="doc-kicker">UPDATE DELIVERY · 06</span><h2>Polling و دریافت آپدیت‌ها</h2><p>متد <code>run_polling()</code> به‌صورت پیوسته آپدیت‌ها را دریافت می‌کند و آن‌ها را به handlerهای مربوط می‌سپارد.</p><pre><code>bot.run_polling()</code></pre><p>برای کنترل سطح پایین‌تر می‌توانی از <code>get_updates()</code> استفاده کنی. مقدار offset برای مشخص‌کردن محدوده آپدیت‌های دریافت‌شده و تأییدشده کاربرد دارد. اگر دریافت را خودت مدیریت می‌کنی، شناسه آخرین آپدیت پردازش‌شده را نگه دار تا پردازش تکراری یا از دست رفتن رویدادها کمتر شود.</p><p>برای توقف حلقه همگام از <code>stop_polling()</code> استفاده کن. در برنامه‌های واقعی، خطاهای اتصال را مدیریت کن و وضعیت اجرای برنامه را در لاگ ثبت کن.</p></section>
+<section id="servers"><span class="doc-kicker">SERVER DISCOVERY · 07</span><h2>سرورها و کانال‌ها</h2><p>ربات می‌تواند سرورهایی را که در آن‌ها نصب شده و کانال‌های متنی قابل دسترسی را دریافت کند:</p><pre><code>me = bot.get_me()
 servers = bot.get_servers()
-channels = bot.get_channels(server_id=123)
-messages = bot.get_messages(channel_id=456, limit=30)</pre><p>ربات فقط سرورهایی را می‌بیند که در آن‌ها نصب شده است و کانال‌های متنی آن سرورها را فهرست می‌کند. برای صفحه‌بندی پیام‌ها از before استفاده کن؛ سقف پیام در هر درخواست 60 است.</p></section>
-<section id="dm"><h2>پیام خصوصی</h2><pre>conversations = bot.get_dm_conversations()
+
+for server in servers:
+    channels = bot.get_channels(server["id"])
+    print(server["name"], channels)</code></pre><p>برای خواندن پیام‌های اخیر یک کانال از <code>get_messages()</code> استفاده کن:</p><pre><code>messages = bot.get_messages(channel_id=456, limit=30)</code></pre><p>دسترسی ربات به سرورها و کانال‌ها به محل نصب و سطح دسترسی آن محدود است.</p></section>
+<section id="dm"><span class="doc-kicker">DIRECT MESSAGES · 08</span><h2>پیام خصوصی</h2><p>SDK امکان مشاهده گفتگوهای خصوصی عضو‌شده و ارسال پیام در شرایط مجاز را فراهم می‌کند:</p><pre><code>conversations = bot.get_dm_conversations()
 messages = bot.get_dm_messages(conversation_id=123)
+
 bot.send_dm(username="alice", text="سلام!")
-bot.send_conversation_message(123, "پیام بعدی")</pre><p>ربات می‌تواند گفتگوهایی را بخواند که عضو آن‌هاست. ارسال DM به تنظیم حریم خصوصی مخاطب وابسته است؛ مخاطب باید دریافت پیام خصوصی را فعال کرده باشد. برای ارسال، دقیقاً یک شناسه کاربر، نام کاربری یا شناسه گفتگوی موجود ارائه کن.</p></section>
-<section id="messages"><h2>ارسال، ویرایش، حذف و پیوست</h2><pre>bot.send_message(456, "سلام به کانال")
+bot.send_dm(user_id=42, text="سلام!")</code></pre><p>برای شروع گفتگو با کاربر، تنظیم دریافت پیام خصوصی او باید اجازه این کار را بدهد. ربات فقط گفتگوهایی را می‌خواند که حساب ربات عضو آن‌هاست. به تنظیمات حریم خصوصی کاربران احترام بگذار.</p></section>
+<section id="messages"><span class="doc-kicker">MESSAGES & FILES · 09</span><h2>ارسال پیام، فایل و مدیریت پیام</h2><pre><code>bot.send_message(456, "سلام به کانال")
 bot.send_message(456, "پاسخ", reply_to=789)
-bot.edit_message(456, 789, "متن اصلاح‌شده")
-bot.delete_message(456, 789)
-bot.react(456, 789, "👍")
-bot.vote(456, 789, choice=1)
 
 bot.send_photo(456, "image.png", caption="تصویر")
 bot.send_audio(456, "audio.mp3")
-bot.send_file(456, "document.pdf")</pre><p>ربات فقط پیام‌هایی را می‌تواند ویرایش یا حذف کند که خودش فرستاده باشد. فایل‌ها از مسیر محلی خوانده و به‌صورت data URL ارسال می‌شوند؛ نوع و اندازه فایل در سرور اعتبارسنجی می‌شود.</p></section>
-<section id="rich"><h2>محتوای پیشرفته</h2><pre>bot.create_poll(456, "کدام ویژگی؟", ["تم‌ها", "استیکرها", "صدا"])
+bot.send_file(456, "document.pdf")
+
+bot.edit_message(456, 789, "متن اصلاح‌شده")
+bot.delete_message(456, 789)
+bot.react(456, 789, "👍")</code></pre><p>ربات فقط پیام‌هایی را می‌تواند ویرایش یا حذف کند که خودش فرستاده باشد. فایل‌ها از مسیر محلی خوانده و ارسال می‌شوند و سرور نوع و اندازه آن‌ها را اعتبارسنجی می‌کند.</p></section>
+<section id="rich"><span class="doc-kicker">RICH CONTENT · 10</span><h2>نظرسنجی و کارت‌های محتوایی</h2><p>برای ایجاد نظرسنجی یا کارت مکان و موسیقی از متدهای مرتبط استفاده کن:</p><pre><code>bot.create_poll(
+    456,
+    "کدام ویژگی را ترجیح می‌دهی؟",
+    ["تم‌ها", "استیکرها", "صدا"]
+)
+
 bot.create_location(456, 50.1109, 8.6821, "Frankfurt")
-bot.create_music_card(456, "Track title", "Artist", audio_path="track.mp3")</pre><p>کارت موسیقی به پیوست صوتی نیاز دارد. رأی و واکنش با هویت ربات ثبت می‌شود.</p></section>
-<section id="async"><h2>استفاده از AsyncFuseBot</h2><pre>import asyncio, os
+bot.create_music_card(
+    456, "Track title", "Artist", audio_path="track.mp3"
+)</code></pre><p>کارت موسیقی به پیوست صوتی نیاز دارد. برای نظرسنجی‌ها و محتوای ارسالی، متن روشن و گزینه‌های قابل فهم انتخاب کن.</p></section>
+<section id="async"><span class="doc-kicker">ASYNC RUNTIME · 11</span><h2>اجرای ناهمگام با AsyncFuseBot</h2><p>اگر برنامه‌ات از asyncio استفاده می‌کند، کلاینت ناهمگام را انتخاب کن. فراخوانی‌های شبکه‌ای باید با <code>await</code> اجرا شوند:</p><pre><code>import asyncio
+import os
 from fusebot import AsyncFuseBot
 
 async def main():
     bot = AsyncFuseBot(os.environ["FUSE_BOT_TOKEN"])
+
     @bot.command("start")
     async def start(message):
         await message.reply("Hello from async FUSE!")
+
     await bot.run_polling()
 
-asyncio.run(main())</pre><p>در کلاینت Async متدهای شبکه‌ای awaitable هستند؛ handlerها نیز می‌توانند async باشند. برای آزادسازی منبع HTTP از await bot.close() استفاده کن.</p></section>
-<section id="errors"><h2>مدیریت خطا و عیب‌یابی</h2><pre>from fusebot import FuseAPIError
+asyncio.run(main())</code></pre><p>از ترکیب فراخوانی‌های همگام و ناهمگام در یک مسیر اجرا خودداری کن. برای برنامه‌های async، عملیات شبکه‌ای را با await اجرا کن تا حلقه رویداد مسدود نشود.</p></section>
+<section id="errors"><span class="doc-kicker">TROUBLESHOOTING · 12</span><h2>مدیریت خطا و عیب‌یابی</h2><p>خطاهای API و ارتباط با سرور از نوع <code>FuseAPIError</code> هستند. می‌توانی کد وضعیت و پیام خطا را بررسی کنی:</p><pre><code>from fusebot import FuseBot, FuseAPIError
+import os
+
+bot = FuseBot(os.environ["FUSE_BOT_TOKEN"])
+
 try:
-    print(bot.get_me())
+    profile = bot.get_me()
 except FuseAPIError as error:
-    print(error.status_code, error.message)
-    print(error.payload)</pre><ul><li>401: توکن نامعتبر یا باطل شده است.</li><li>403: ربات نصب نیست یا مجوز ارسال ندارد.</li><li>404: منبع در دسترس نیست یا شناسه اشتباه است.</li><li>خطای اتصال: اینترنت، آدرس API و وضعیت سرویس را بررسی کن.</li></ul></section>
-<section id="limits"><h2>محدودیت‌های فعلی API</h2><p>این موارد در Bot API فعلی ارائه نشده‌اند: webhook delivery، دکمه‌های تعاملی و callback query، کنترل Stage، عملیات مدیریت سرور و moderation. این موارد را به‌عنوان قابلیت موجود فرض نکن. برای تغییرات نسخه‌های بعدی، releaseهای مخزن رسمی را بررسی کن.</p><p><a href="https://github.com/Mahdiyar206040/fuse/tree/main/fusebot" target="_blank" rel="noopener">سورس و فایل README کتابخانه در GitHub ↗</a></p></section>
-</article></div></section></main><footer><div class="footer-brand"><b>FUSE</b><small>DEVELOPER HUB</small></div><span>Official developer portal · FUSE Messenger</span><a href="#top">بازگشت به بالا ↑</a></footer><script src="{% static 'site/developers.js' %}" defer></script></body></html>
+    print("Status:", error.status_code)
+    print("Message:", error.message)</code></pre><ul><li><b>401 یا 403:</b> اعتبار توکن یا دسترسی ربات را بررسی کن.</li><li><b>ربات پیام نمی‌گیرد:</b> نصب ربات، کانال و polling را بررسی کن.</li><li><b>ماژول پیدا نشد:</b> مطمئن شو SDK در همان محیط مجازی نصب شده است.</li><li><b>اتصال قطع می‌شود:</b> لاگ‌ها و وضعیت شبکه را بررسی و راه‌اندازی مجدد کنترل‌شده انجام بده.</li></ul></section>
+<section id="security"><span class="doc-kicker">PRODUCTION CHECKLIST · 13</span><h2>امنیت و آماده‌سازی برای اجرا</h2><ul><li>توکن را فقط از متغیر محیطی یا secret manager بخوان.</li><li>توکن و داده‌های خصوصی کاربران را در لاگ‌ها چاپ نکن.</li><li>ربات را فقط در سرورهای مجاز نصب کن و دسترسی غیرضروری نده.</li><li>خطاها را ثبت کن، اما اطلاعات محرمانه را از گزارش‌ها حذف کن.</li><li>برای استقرار، از process manager یا سرویس میزبانی پایدار استفاده کن.</li><li>وابستگی‌ها را نسخه‌بندی و به‌روزرسانی‌ها را پیش از انتشار آزمایش کن.</li></ul><div class="doc-callout"><b>یادآوری</b><span>اگر توکن در جایی عمومی شد، آن را بازتولید کن و نسخه افشاشده را دیگر استفاده نکن.</span></div></section>
+<section id="limits"><span class="doc-kicker">REFERENCE & FAQ · 14</span><h2>محدودیت‌ها و پرسش‌های متداول</h2><h3>آیا SDK برای JavaScript و Java آماده است؟</h3><p>در حال حاضر کتابخانه رسمی منتشرشده این بخش Python است. کارت‌های JavaScript و Java وضعیت به‌زودی دارند.</p><h3>آیا webhook پشتیبانی می‌شود؟</h3><p>در نسخه فعلی، دریافت رویدادها از مسیر polling انجام می‌شود؛ webhook در محدوده فعلی SDK ارائه نشده است.</p><h3>آیا ربات می‌تواند سرور را مدیریت کند؟</h3><p>عملیات مدیریت سرور و moderation در Bot API فعلی ارائه نشده‌اند. قابلیت‌هایی که در این مستندات ذکر نشده‌اند را نباید پشتیبانی‌شده فرض کرد.</p><h3>از کجا سورس را ببینم؟</h3><p><a href="https://github.com/Mahdiyar206040/fuse/tree/main/fusebot" target="_blank" rel="noopener">مشاهده سورس Fusebot در GitHub ↗</a> · <a href="https://github.com/Mahdiyar206040/fuse/blob/main/fusebot/README.md" target="_blank" rel="noopener">README رسمی کتابخانه ↗</a></p></section>
+</article></div></section></main><footer><span>© 2026 FUSE · DEVELOPER HUB</span><a href="/">بازگشت به FUSE</a><span>BUILT FOR CREATORS.</span></footer>
+<script src="{% static 'site/developers.js' %}?v=20261229wiki4" defer></script></body></html>
