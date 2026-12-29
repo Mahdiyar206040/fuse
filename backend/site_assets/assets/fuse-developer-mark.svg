@@ -1,7 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
-<defs><linearGradient id="f" x1="45" y1="35" x2="205" y2="220" gradientUnits="userSpaceOnUse"><stop stop-color="#36E7F4"/><stop offset=".48" stop-color="#526BFF"/><stop offset="1" stop-color="#C34BFA"/></linearGradient><linearGradient id="line" x1="25" y1="210" x2="225" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#20D9ED"/><stop offset="1" stop-color="#C04AFF"/></linearGradient></defs>
-<path d="M75 39h112c13 0 22 9 22 21v19H96v31h91v34H96v73H58V61c0-13 6-22 17-22Z" fill="url(#f)"/>
-<path d="M39 184c19 29 49 45 87 45 37 0 67-15 89-43" stroke="url(#line)" stroke-width="8" stroke-linecap="round"/>
-<path d="m178 168 25 18-25 18M78 168l-25 18 25 18" stroke="#7EEBFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="128" cy="24" r="7" fill="#B56BFF"/><circle cx="224" cy="112" r="5" fill="#42E3F0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 620" fill="none" role="img" aria-labelledby="title desc">
+<title id="title">FUSE Developer Hub</title><desc id="desc">The FUSE F emblem surrounded by developer tools and code interfaces.</desc>
+<defs>
+ <linearGradient id="f" x1="250" y1="110" x2="520" y2="500" gradientUnits="userSpaceOnUse"><stop stop-color="#65F5FF"/><stop offset=".42" stop-color="#3988FF"/><stop offset=".76" stop-color="#7654FF"/><stop offset="1" stop-color="#D45BFF"/></linearGradient>
+ <linearGradient id="edge" x1="120" y1="100" x2="650" y2="530" gradientUnits="userSpaceOnUse"><stop stop-color="#55EFFF"/><stop offset=".55" stop-color="#547BFF"/><stop offset="1" stop-color="#D35BFF"/></linearGradient>
+ <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#152B52" stop-opacity=".96"/><stop offset="1" stop-color="#10152F" stop-opacity=".94"/></linearGradient>
+ <linearGradient id="shine" x1="270" y1="170" x2="480" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".7"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="20"/></filter>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#02040E" flood-opacity=".65"/></filter>
+</defs>
+<ellipse cx="382" cy="324" rx="270" ry="240" fill="#3268FF" opacity=".14" filter="url(#glow)"/>
+<ellipse cx="380" cy="315" rx="290" ry="245" stroke="url(#edge)" stroke-opacity=".42" stroke-width="2" stroke-dasharray="8 12"/>
+<ellipse cx="380" cy="315" rx="245" ry="205" stroke="#52DDFB" stroke-opacity=".22" stroke-width="1.5"/>
+<path d="M142 438C75 350 111 203 216 124M542 100c100 55 145 163 111 267" stroke="url(#edge)" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+<g filter="url(#shadow)">
+ <rect x="34" y="106" width="246" height="154" rx="19" fill="url(#panel)" stroke="#4F9BFF" stroke-opacity=".75" stroke-width="2"/>
+ <path d="M34 144h246" stroke="#6B8EC7" stroke-opacity=".35"/>
+ <circle cx="57" cy="126" r="5" fill="#FF668B"/><circle cx="75" cy="126" r="5" fill="#FFC65A"/><circle cx="93" cy="126" r="5" fill="#56E6B1"/>
+ <path d="m60 176 12 10-12 10M88 196h54" stroke="#6DEBFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M60 216h120M60 232h82" stroke="#8AA9D8" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+ <rect x="501" y="390" width="224" height="137" rx="18" fill="url(#panel)" stroke="#A26BFF" stroke-opacity=".8" stroke-width="2"/>
+ <path d="M523 420h178" stroke="#8A85C7" stroke-opacity=".35"/>
+ <path d="m530 454 15 13-15 13M561 480h57" stroke="#62E9F7" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M530 499h132" stroke="#8AA9D8" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+ <rect x="510" y="82" width="166" height="76" rx="17" fill="url(#panel)" stroke="#4F9BFF" stroke-opacity=".7" stroke-width="2"/>
+ <circle cx="538" cy="120" r="14" fill="#3C91FF" fill-opacity=".22" stroke="#62E9F7"/>
+ <path d="m531 120 5 5 10-12" stroke="#8BF5FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <text x="562" y="116" fill="#E8F4FF" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.4">FUSE API</text><text x="562" y="135" fill="#8EA9D8" font-family="Arial,sans-serif" font-size="10">DEVELOPER TOOLS</text>
+</g>
+<g filter="url(#shadow)">
+ <path d="M273 128h219c16 0 26 10 26 25v40H312v61h171v43H312v174h-70V154c0-16 12-26 31-26Z" fill="#1C2A61" opacity=".55" transform="translate(9 12)"/>
+ <path d="M273 128h219c16 0 26 10 26 25v40H312v61h171v43H312v174h-70V154c0-16 12-26 31-26Z" fill="url(#f)" stroke="#A6F7FF" stroke-opacity=".7" stroke-width="2"/>
+ <path d="M275 139h210c11 0 18 7 18 18v22H299v84h170v23H299v170h-42V157c0-11 7-18 18-18Z" fill="url(#shine)" opacity=".34"/>
+</g>
+<path d="M190 470c54 65 124 98 206 98 76 0 143-29 195-84" stroke="url(#edge)" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+<g fill="#72EFFF"><circle cx="160" cy="330" r="4"/><circle cx="612" cy="300" r="5"/><circle cx="431" cy="75" r="4"/></g>
+<g fill="#C5D8FF" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2"><text x="52" y="287">CODE</text><text x="574" y="558">BUILD</text></g>
+<path d="m118 305 13-13 13 13M631 350l13 13 13-13" stroke="#70EAF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
 </svg>
