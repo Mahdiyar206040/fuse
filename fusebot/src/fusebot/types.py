@@ -18,8 +18,13 @@ class FuseMessage:
     reply_to: dict | None = None
 
     @property
+    def is_dm(self):
+        """Whether this message belongs to a direct conversation."""
+        return bool(self.conversation_id)
+
+    @property
     def chat_id(self):
-        """Alias for channel_id."""
+        """Conversation ID for DMs, otherwise the channel ID."""
         return self.conversation_id or self.channel_id
 
     @property
