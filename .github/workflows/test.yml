@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            fusebot/pyproject.toml
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Install Fusebot package
+        run: python -m pip install -e ./fusebot
+      - name: Run SDK tests
+        run: python -m unittest discover -s fusebot/tests -v
+      - name: Check Django configuration and migrations
+        working-directory: backend
+        env:
+          EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+      - name: Run bot API tests
+        working-directory: backend
+        env:
+          EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+        run: python manage.py test bots -v 2
