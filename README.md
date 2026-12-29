@@ -44,6 +44,7 @@ FUSE is a gaming-focused messenger designed to bring direct conversations, group
 - [Email delivery setup](#email-delivery-setup)
 - [Deployment](#deployment)
 - [Security notes](#security-notes)
+- [Bots and developer API](#bots-and-developer-api)
 - [API overview](#api-overview)
 - [Contributing](#contributing)
 - [License](#license)
