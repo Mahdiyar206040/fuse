@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fusebot"
+version = "0.1.0"
+description = "Official Python SDK for building FUSE Messenger bots"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31,<3"]
+license = { text = "MIT" }
+authors = [{ name = "FUSE Messenger" }]
+
+[tool.setuptools.packages.find]
+where = ["src"]
