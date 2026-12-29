@@ -102,7 +102,7 @@ class FuseBot:
                         self._dispatch(update)
                     except Exception:
                         logger.exception("Fusebot message handler failed")
-                    self._offset = max(self._offset, update_id + 1)
+                    self._offset = max(self._offset, update_id)
             except FuseAPIError:
                 logger.exception("Fusebot polling request failed")
                 self._stop_event.wait(max(1.0, float(interval)))
