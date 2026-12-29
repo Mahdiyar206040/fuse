@@ -41,6 +41,28 @@ class AsyncFuseBot:
     async def get_updates(self, offset=None, limit=50):
         return await self._call("get_updates", offset, limit)
 
+    async def get_dm_conversations(self):
+        return await self._call("get_dm_conversations")
+
+    async def get_dm_messages(self, conversation_id, before=None, limit=30):
+        return await self._call("get_dm_messages", conversation_id, before, limit)
+
+    async def send_dm(self, user_id=None, text="", **kwargs):
+        return await self._call("send_dm", user_id, text, **kwargs)
+
+    async def send_conversation_message(self, conversation_id, text="", **kwargs):
+        return await self._call("send_conversation_message", conversation_id, text, **kwargs)
+
+    async def edit_dm_message(self, conversation_id, message_id, text):
+        return await self._call("edit_dm_message", conversation_id, message_id, text)
+
+    async def delete_dm_message(self, conversation_id, message_id):
+        return await self._call("delete_dm_message", conversation_id, message_id)
+
+    async def react_dm(self, conversation_id, message_id, emoji):
+        return await self._call("react_dm", conversation_id, message_id, emoji)
+
+
     async def send_message(self, channel_id, text="", **kwargs):
         return await self._call("send_message", channel_id, text, **kwargs)
 
@@ -103,7 +125,9 @@ class AsyncFuseBot:
         message = FuseMessage(
             bot=self, update_id=int(update.get("update_id", 0)),
             id=int(raw.get("id", 0)), channel_id=int(raw.get("channel_id", 0)),
-            server_id=int(raw.get("server_id", 0)), text=str(raw.get("text", "")),
+            server_id=int(raw.get("server_id", 0)),
+            conversation_id=int(raw.get("conversation_id", 0)),
+            text=str(raw.get("text", "")),
             sender=raw.get("sender") or {}, created_at=str(raw.get("created_at", "")),
             attachment=raw.get("attachment"), extra=raw.get("extra"),
             reply_to=raw.get("reply_to"),
