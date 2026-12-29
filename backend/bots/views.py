@@ -6,7 +6,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
-from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
@@ -158,12 +157,12 @@ def bot_send_message(request):
         return _error("empty_message")
     if len(content) > 4000:
         return _error("message_too_long")
-    installation = BotInstallation.objects.filter(bot=bot).first()
-    if not installation:
-        return _error("bot_not_installed", 403)
-    channel = Channel.objects.filter(pk=channel_id, server_id=installation.server_id, kind="text").first()
+    channel = Channel.objects.filter(pk=channel_id, kind="text").first()
     if not channel:
         return _error("channel_not_found_or_unsupported", 404)
+    installation = BotInstallation.objects.filter(bot=bot, server_id=channel.server_id).first()
+    if not installation:
+        return _error("bot_not_installed", 403)
     member = ServerMember.objects.filter(server_id=installation.server_id, user=bot.bot_user).first()
     if not _member_can_send_channel(channel, member):
         return _error("channel_send_forbidden", 403)
