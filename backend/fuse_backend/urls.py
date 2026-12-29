@@ -1,8 +1,9 @@
-from django.urls import path, reverse_lazy
+from django.urls import include, path, reverse_lazy
 from django.contrib.auth.views import PasswordResetConfirmView, PasswordResetCompleteView
 from accounts import views
 
 urlpatterns = [
+    path("", include("bots.urls")),
     path("", views.home, name="home"),
     path("app/", views.messenger_home, name="messenger_home"),
     path("auth/", views.home, name="auth_page"),
