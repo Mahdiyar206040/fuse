@@ -6,11 +6,12 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
+from types import SimpleNamespace
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from accounts.models import Channel, ChannelMessage, Server, ServerMember, UserSettings
-from accounts.views import _member_can_send_channel
+from accounts.models import Channel, ChannelMessage, Reaction, Server, ServerMember, UserSettings
+from accounts.views import _attachment_valid, _clean_extra, _member_can_send_channel, _message_dict
 from .models import Bot, BotInstallation, BotUpdate
 
 
@@ -154,11 +155,24 @@ def bot_send_message(request):
         channel_id = int(data.get("channel_id", 0))
     except (TypeError, ValueError):
         return _error("invalid_channel_id")
-    content = str(data.get("text", "")).strip()
-    if not content:
-        return _error("empty_message")
+    content = str(data.get("text", data.get("content", ""))).strip()
     if len(content) > 4000:
         return _error("message_too_long")
+    attachment = data.get("attachment")
+    attach_kind = attach_data = attach_name = ""
+    if isinstance(attachment, dict) and attachment.get("data"):
+        attach_kind = str(attachment.get("kind", "")).lower()
+        attach_data = str(attachment.get("data", ""))
+        attach_name = str(attachment.get("name", "")).strip()[:120]
+        if not _attachment_valid(attach_kind, attach_data):
+            return _error("invalid_attachment")
+    extra = _clean_extra(data)
+    if extra is None:
+        return _error("invalid_extra")
+    if extra.get("type") == "music" and attach_kind != "audio":
+        return _error("invalid_attachment")
+    if not content and not attach_data and not extra:
+        return _error("empty_message")
     channel = Channel.objects.filter(pk=channel_id, kind="text").first()
     if not channel:
         return _error("channel_not_found_or_unsupported", 404)
@@ -168,11 +182,188 @@ def bot_send_message(request):
     member = ServerMember.objects.filter(server_id=installation.server_id, user=bot.bot_user).first()
     if not _member_can_send_channel(channel, member):
         return _error("channel_send_forbidden", 403)
-    message = ChannelMessage.objects.create(channel=channel, sender=bot.bot_user, content=content)
+    reply_to = None
+    if data.get("reply_to"):
+        reply_to = ChannelMessage.objects.filter(pk=data["reply_to"], channel=channel).first()
+        if not reply_to:
+            return _error("reply_not_found", 404)
+    message = ChannelMessage.objects.create(
+        channel=channel, sender=bot.bot_user, content=content, reply_to=reply_to,
+        attachment_data=attach_data, attachment_kind=attach_kind,
+        attachment_name=attach_name, extra_data=extra,
+    )
     return JsonResponse({"ok": True, "result": {
-        "message_id": message.pk,
-        "channel_id": channel.pk,
-        "server_id": channel.server_id,
-        "text": message.content,
-        "created_at": message.created_at.isoformat(),
+        "message_id": message.pk, "channel_id": channel.pk, "server_id": channel.server_id,
+        "text": message.content, "created_at": message.created_at.isoformat(),
+        "message": _message_dict(message, SimpleNamespace(user=bot.bot_user)),
     }}, status=201)
+
+
+def _bot_channel(bot, channel_id):
+    channel = Channel.objects.filter(pk=channel_id, kind="text").first()
+    if not channel or not BotInstallation.objects.filter(bot=bot, server_id=channel.server_id).exists():
+        return None
+    if not ServerMember.objects.filter(server_id=channel.server_id, user=bot.bot_user).exists():
+        return None
+    return channel
+
+
+@csrf_exempt
+@require_GET
+def bot_get_servers(request):
+    bot = _authenticated_bot(request)
+    if not bot:
+        return _error("invalid_bot_token", 401)
+    rows = Server.objects.filter(botinstallations__bot=bot).distinct()
+    return JsonResponse({"ok": True, "result": [
+        {"id": row.pk, "name": row.name, "description": row.description} for row in rows
+    ]})
+
+
+@csrf_exempt
+@require_GET
+def bot_get_channels(request):
+    bot = _authenticated_bot(request)
+    if not bot:
+        return _error("invalid_bot_token", 401)
+    try:
+        server_id = int(request.GET.get("server_id", "0"))
+    except ValueError:
+        return _error("invalid_server_id")
+    if not BotInstallation.objects.filter(bot=bot, server_id=server_id).exists():
+        return _error("bot_not_installed", 403)
+    channels = Channel.objects.filter(server_id=server_id, kind="text").order_by("position", "id")
+    return JsonResponse({"ok": True, "result": [
+        {"id": item.pk, "server_id": item.server_id, "name": item.name, "topic": item.topic}
+        for item in channels
+    ]})
+
+
+@csrf_exempt
+@require_GET
+def bot_get_messages(request):
+    bot = _authenticated_bot(request)
+    if not bot:
+        return _error("invalid_bot_token", 401)
+    try:
+        channel_id = int(request.GET.get("channel_id", "0"))
+        before = max(0, int(request.GET.get("before", "0")))
+        limit = min(60, max(1, int(request.GET.get("limit", "30"))))
+    except ValueError:
+        return _error("invalid_cursor_or_limit")
+    channel = _bot_channel(bot, channel_id)
+    if not channel:
+        return _error("channel_not_found_or_not_installed", 404)
+    rows = ChannelMessage.objects.filter(channel=channel).select_related("sender", "reply_to__sender").order_by("-id")
+    if before:
+        rows = rows.filter(id__lt=before)
+    items = list(rows[:limit])
+    request.user = bot.bot_user
+    return JsonResponse({"ok": True, "result": [_message_dict(item, request) for item in reversed(items)]})
+
+
+@csrf_exempt
+@require_http_methods(["PATCH", "DELETE"])
+def bot_message_action(request, channel_id, message_id):
+    bot = _authenticated_bot(request)
+    if not bot:
+        return _error("invalid_bot_token", 401)
+    channel = _bot_channel(bot, channel_id)
+    if not channel:
+        return _error("channel_not_found_or_not_installed", 404)
+    message = ChannelMessage.objects.filter(pk=message_id, channel=channel, sender=bot.bot_user).first()
+    if not message:
+        return _error("message_not_found", 404)
+    if request.method == "DELETE":
+        message.delete()
+        return JsonResponse({"ok": True})
+    data = _body(request)
+    content = str((data or {}).get("text", (data or {}).get("content", ""))).strip()
+    if not content:
+        return _error("empty_message")
+    if len(content) > 4000:
+        return _error("message_too_long")
+    from django.utils import timezone
+    message.content = content
+    message.edited_at = timezone.now()
+    message.save(update_fields=["content", "edited_at"])
+    return JsonResponse({"ok": True, "result": {"message_id": message.pk, "text": message.content, "edited_at": message.edited_at.isoformat()}})
+
+
+@csrf_exempt
+@require_POST
+def bot_react(request, channel_id, message_id):
+    bot = _authenticated_bot(request)
+    if not bot:
+        return _error("invalid_bot_token", 401)
+    channel = _bot_channel(bot, channel_id)
+    if not channel:
+        return _error("channel_not_found_or_not_installed", 404)
+    message = ChannelMessage.objects.filter(pk=message_id, channel=channel).first()
+    if not message:
+        return _error("message_not_found", 404)
+    data = _body(request) or {}
+    emoji = str(data.get("emoji", "")).strip()
+    if not emoji or len(emoji) > 16:
+        return _error("invalid_emoji")
+    allowed = channel.server.allowed_reactions or []
+    if allowed and emoji not in allowed:
+        return _error("reaction_not_allowed", 403)
+    existing = Reaction.objects.filter(channel_message=message, user=bot.bot_user, emoji=emoji).first()
+    if existing:
+        existing.delete()
+        added = False
+    else:
+        Reaction.objects.create(channel_message=message, user=bot.bot_user, emoji=emoji)
+        added = True
+    counts = {}
+    for item in message.reactions.all():
+        counts[item.emoji] = counts.get(item.emoji, 0) + 1
+    return JsonResponse({"ok": True, "result": {"added": added, "reactions": [{"emoji": key, "count": value} for key, value in counts.items()]}})
+
+
+@csrf_exempt
+@require_POST
+def bot_vote(request, channel_id, message_id):
+    bot = _authenticated_bot(request)
+    if not bot:
+        return _error("invalid_bot_token", 401)
+    channel = _bot_channel(bot, channel_id)
+    if not channel:
+        return _error("channel_not_found_or_not_installed", 404)
+    from accounts.models import PollVote
+    message = ChannelMessage.objects.filter(pk=message_id, channel=channel).first()
+    if not message:
+        return _error("message_not_found", 404)
+    data = _body(request) or {}
+    extra = message.extra_data if isinstance(message.extra_data, dict) else {}
+    if extra.get("type") == "poll":
+        try:
+            choice = int(data.get("choice", -1))
+        except (TypeError, ValueError):
+            return _error("invalid_choice")
+        options = extra.get("options") or []
+        if not 0 <= choice < len(options):
+            return _error("invalid_choice")
+        vote, created = PollVote.objects.get_or_create(channel_message=message, user=bot.bot_user, defaults={"choice": choice})
+        if not created:
+            if vote.choice == choice:
+                vote.delete()
+                selected = None
+            else:
+                vote.choice = choice
+                vote.save(update_fields=["choice"])
+                selected = choice
+        else:
+            selected = choice
+        return JsonResponse({"ok": True, "result": {"selected": selected}})
+    if extra.get("type") == "raffle":
+        vote = PollVote.objects.filter(channel_message=message, user=bot.bot_user).first()
+        if vote:
+            vote.delete()
+            joined = False
+        else:
+            PollVote.objects.create(channel_message=message, user=bot.bot_user, choice=0)
+            joined = True
+        return JsonResponse({"ok": True, "result": {"joined": joined}})
+    return _error("message_is_not_poll_or_raffle")
