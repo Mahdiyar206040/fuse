@@ -1,7 +1,7 @@
-from django.urls import path
+from django.urls import path\nfrom django.views.generic import TemplateView
 from . import dm, views
 
-urlpatterns = [
+urlpatterns = [\n    path("developers/", TemplateView.as_view(template_name="developers.html"), name="developers_portal"),
     path("api/bots/", views.bot_list, name="bot_list"),
     path("api/bots/create/", views.bot_create, name="bot_create"),
     path("api/bots/<int:bot_id>/token/", views.bot_regenerate_token, name="bot_regenerate_token"),
