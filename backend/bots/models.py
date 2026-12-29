@@ -25,10 +25,20 @@ class BotInstallation(models.Model):
 
 
 class BotUpdate(models.Model):
-    installation = models.ForeignKey(BotInstallation, on_delete=models.CASCADE, related_name="updates")
+    installation = models.ForeignKey(
+        BotInstallation, on_delete=models.CASCADE, related_name="updates",
+        null=True, blank=True,
+    )
+    bot = models.ForeignKey(
+        Bot, on_delete=models.CASCADE, related_name="updates",
+        null=True, blank=True,
+    )
     payload = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         ordering = ["id"]
-        indexes = [models.Index(fields=["installation", "id"], name="fuse_bot_update_idx")]
+        indexes = [
+            models.Index(fields=["installation", "id"], name="fuse_bot_update_idx"),
+            models.Index(fields=["bot", "id"], name="fuse_bot_direct_update_idx"),
+        ]
