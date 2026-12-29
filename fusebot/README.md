@@ -14,9 +14,9 @@ When published to PyPI, installation will be:
 
 ## Create a bot
 
-Sign in to FUSE, then use the authenticated bot-management endpoints or the FUSE developer interface to create a bot and copy its token. The token is shown only when it is created or regenerated. Keep it private and store it in an environment variable.
+Sign in to FUSE and create a bot with an authenticated POST request to `/api/bots/create/` using your FUSE session and CSRF token. Send JSON such as `{"name":"My helper bot"}`. The response contains the bot token once; copy it immediately and store it in an environment variable. The token is not included in the bot list response.
 
-Install the bot into a FUSE server that you own. The first SDK release supports text channels in installed servers.
+Install the bot into a FUSE server that you own with an authenticated POST request to `/api/bots/{bot_id}/install/` and JSON `{"server_id":123}`. The first SDK release supports text channels in installed servers. A dedicated graphical bot-management page is not included yet.
 
 ## Quick start
 
