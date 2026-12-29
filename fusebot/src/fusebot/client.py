@@ -95,6 +95,67 @@ class FuseBot:
             params["before"] = int(before)
         return self._request("GET", "/api/bot/getMessages/", params=params)
 
+    def get_dm_conversations(self):
+        """List direct conversations that include this bot."""
+        return self._request("GET", "/api/bot/getDMs/")
+
+    def get_dm_messages(self, conversation_id, before=None, limit=30):
+        """Fetch recent messages from a direct conversation."""
+        params = {"limit": max(1, min(int(limit), 60))}
+        if before is not None:
+            params["before"] = int(before)
+        return self._request(
+            "GET", f"/api/bot/getDMMessages/{int(conversation_id)}/", params=params
+        )
+
+    def send_dm(self, user_id=None, text="", *, username=None, conversation_id=None,
+                reply_to=None, attachment=None, extra=None):
+        """Send a private message by user ID, username, or existing conversation ID."""
+        targets = sum(value is not None for value in (user_id, conversation_id)) + bool(username)
+        if targets != 1:
+            raise ValueError("Provide exactly one of user_id, username, or conversation_id")
+        data = {"text": str(text)}
+        if user_id is not None:
+            data["user_id"] = int(user_id)
+        if username:
+            data["username"] = str(username).strip()
+        if conversation_id is not None:
+            data["conversation_id"] = int(conversation_id)
+        if reply_to is not None:
+            data["reply_to"] = int(reply_to)
+        if attachment is not None:
+            data["attachment"] = attachment
+        if extra is not None:
+            data["extra"] = extra
+        return self._request("POST", "/api/bot/sendDM/", json=data)
+
+    def send_conversation_message(self, conversation_id, text="", **kwargs):
+        """Send a message to an existing direct conversation."""
+        return self.send_dm(conversation_id=conversation_id, text=text, **kwargs)
+
+    def edit_dm_message(self, conversation_id, message_id, text):
+        """Edit a message authored by this bot in a direct conversation."""
+        return self._request(
+            "PATCH",
+            f"/api/bot/dms/{int(conversation_id)}/messages/{int(message_id)}/",
+            json={"text": str(text)},
+        )
+
+    def delete_dm_message(self, conversation_id, message_id):
+        """Delete a message authored by this bot in a direct conversation."""
+        return self._request(
+            "DELETE",
+            f"/api/bot/dms/{int(conversation_id)}/messages/{int(message_id)}/",
+        )
+
+    def react_dm(self, conversation_id, message_id, emoji):
+        """Toggle this bot's reaction on a direct message."""
+        return self._request(
+            "POST",
+            f"/api/bot/dms/{int(conversation_id)}/messages/{int(message_id)}/react/",
+            json={"emoji": str(emoji)},
+        )
+
     def get_updates(self, offset=None, limit=50):
         """Fetch updates. Passing the next offset acknowledges older updates."""
         params = {"limit": max(1, min(int(limit), 100))}
@@ -246,6 +307,7 @@ class FuseBot:
             id=int(raw.get("id", 0)),
             channel_id=int(raw.get("channel_id", 0)),
             server_id=int(raw.get("server_id", 0)),
+            conversation_id=int(raw.get("conversation_id", 0)),
             text=str(raw.get("text", "")),
             sender=raw.get("sender") or {},
             created_at=str(raw.get("created_at", "")),
