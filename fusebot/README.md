@@ -55,6 +55,16 @@ Each handler receives a FuseMessage with `update_id`, `channel_id`, `chat_id`, `
 
 The initial release intentionally supports text messages in server channels only. Direct-message bots, attachments, interactive buttons, WebSockets, and webhook delivery are not part of this release.
 
+## Run SDK tests
+
+From the repository root:
+
+    python -m unittest discover -s fusebot/tests
+
+Run the backend API tests from the backend environment:
+
+    python backend/manage.py test bots
+
 ## Security
 
 Never publish your bot token or commit it to source control. If a token is exposed, regenerate it from the authenticated FUSE account. Bots can only send messages to text channels in servers where they have been installed. Server installation is restricted to the server owner.
