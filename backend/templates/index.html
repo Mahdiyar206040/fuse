@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/static/site/assets/favicon.svg">
-<link rel="stylesheet" href="/static/site/styles.css?v=20261226authpage2">
+<link rel="stylesheet" href="/static/site/styles.css?v=20261229devshowcase1">
 </head>
 <body>
 <div class="noise"></div><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
 <header class="topbar">
 <a class="brand" href="#home" aria-label="FUSE"><img class="brand-mark" alt="FUSE" data-fuse-logo><span>FUSE</span></a>
-<nav class="nav-links"><a href="#about" data-i18n="navAbout">درباره فیوز</a><a href="#features" data-i18n="navFeatures">امکانات</a><a href="#community" data-i18n="navCommunity">جامعه گیمرها</a></nav>
+<nav class="nav-links"><a href="#about" data-i18n="navAbout">درباره فیوز</a><a href="#features" data-i18n="navFeatures">امکانات</a><a href="#community" data-i18n="navCommunity">جامعه گیمرها</a><a class="developer-nav-link" href="/developers/"><span class="developer-nav-spark">✦</span> مرکز توسعه‌دهندگان</a></nav>
 <div class="header-actions"><button class="lang-switch" id="langSwitch" type="button" aria-label="Change language"><span class="lang-globe">◎</span><span id="langLabel">فارسی</span><span class="chevron">⌄</span></button><button class="nav-cta" data-open-auth="signup" data-i18n="getStarted">شروع کنید <span>↗</span></button></div>
 <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span></button>
 </header>
@@ -43,6 +43,31 @@
 <div class="feature-grid"><article class="feature-card feature-large reveal"><div class="feature-top"><span class="feature-index">01</span><span class="feature-symbol symbol-purple">◈</span></div><div class="feature-art squad-art"><div class="squad-orb orb-a">K</div><div class="squad-orb orb-b">N</div><div class="squad-orb orb-c">R</div><div class="squad-ring"></div><span class="art-caption" data-i18n="crewSpace">تیم تو، فضای تو</span></div><h3 data-i18n="featureOneTitle">تیمت رو نزدیک‌تر کن.</h3><p data-i18n="featureOneText">برای آدم‌های خودت، گفت‌وگوها و لحظه‌های بین مسابقه‌ها یک خانه بساز.</p></article>
 <article class="feature-card reveal"><div class="feature-top"><span class="feature-index">02</span><span class="feature-symbol symbol-cyan">⌁</span></div><div class="feature-art voice-art"><div class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>VOICE / CONNECTED</span></div><h3 data-i18n="featureTwoTitle">ارتباط رو زنده نگه دار.</h3><p data-i18n="featureTwoText">در جریان گفت‌وگو بمون و تیمت رو هماهنگ نگه دار.</p></article>
 <article class="feature-card reveal"><div class="feature-top"><span class="feature-index">03</span><span class="feature-symbol symbol-pink">✧</span></div><div class="feature-art pulse-art"><div class="pulse-core">F</div><div class="pulse-ring ring-a"></div><div class="pulse-ring ring-b"></div><div class="pulse-ring ring-c"></div></div><h3 data-i18n="featureThreeTitle">با فرهنگ گیمینگ هماهنگ.</h3><p data-i18n="featureThreeText">یک فضای اجتماعی تازه با هویت، سبک و انرژی دنیای بازی.</p></article></div></section>
+<section class="dev-showcase section-wrap" id="developers">
+  <div class="dev-showcase-shell reveal">
+    <div class="dev-showcase-copy">
+      <div class="section-kicker"><span class="dev-kicker-dot"></span> 03 / FUSE DEVELOPERS</div>
+      <div class="dev-eyebrow">BUILD THE NEXT CONNECTION</div>
+      <h2>از FUSE استفاده نکن؛<br><span class="gradient-text">باهاش خلق کن.</span></h2>
+      <p>ابزارها و مستندات لازم برای ساخت ربات‌های اختصاصی روی FUSE؛ از اولین اتصال تا ساخت تجربه‌های تازه برای جامعه‌ات.</p>
+      <div class="dev-showcase-actions">
+        <a class="button button-primary" href="/developers/">ورود به مرکز توسعه‌دهندگان <span class="arrow">↗</span></a>
+        <a class="dev-text-link" href="/developers/#wiki">مشاهده مستندات <span>←</span></a>
+      </div>
+      <div class="dev-mini-proof"><span class="dev-proof-icon">⌘</span><span>SDK پایتون</span><i></i><span>راهنمای گام‌به‌گام</span><i></i><span>API ربات‌ها</span></div>
+    </div>
+    <div class="dev-showcase-visual" aria-label="FUSE developer tools illustration">
+      <div class="dev-visual-glow"></div><div class="dev-code-window">
+        <div class="dev-code-top"><span><i></i><i></i><i></i></span><b>your_first_bot.py</b><em>PYTHON</em></div>
+        <div class="dev-code-lines"><span><b>01</b><code><i>from</i> fusebot <i>import</i> FuseBot</code></span><span><b>02</b><code>bot = FuseBot(token=<u>"YOUR_TOKEN"</u>)</code></span><span><b>03</b><code></code></span><span><b>04</b><code><i>@bot.command</i>(<u>"hello"</u>)</code></span><span><b>05</b><code><i>async def</i> hello(message):</code></span><span><b>06</b><code>    <i>await</i> message.reply(<u>"Hello, FUSE!"</u>)</code></span><span><b>07</b><code></code></span><span><b>08</b><code>bot.run()</code></span></div>
+        <div class="dev-code-status"><span><i></i> READY TO BUILD</span><b>FUSE SDK <strong>0.3.0</strong></b></div>
+      </div>
+      <div class="dev-float-card dev-python-float"><span class="dev-python-mark">Py</span><div><b>Python SDK</b><small>AVAILABLE NOW</small></div><span class="dev-float-check">✓</span></div>
+      <div class="dev-float-card dev-docs-float"><span class="dev-docs-mark">▤</span><div><b>Developer Wiki</b><small>LEARN · BUILD · SHIP</small></div></div>
+      <div class="dev-orbit dev-orbit-one"></div><div class="dev-orbit dev-orbit-two"></div>
+    </div>
+  </div>
+</section>
 <section class="manifesto section-wrap" id="community"><div class="manifesto-card reveal"><div class="manifesto-glow"></div><div class="section-kicker">03 / <span data-i18n="yourSpace">این‌جا فضای توئه</span></div><h2 data-i18n-html="manifestoTitle">فقط آنلاین نباش؛<br><span class="gradient-text">با هم زندگی‌ش کن.</span></h2><p data-i18n="manifestoText">لحظه‌های حساس، شب‌های طولانی، و هر بار که می‌گی «فقط یه دست دیگه». همه رو با FUSE کنار هم بیار.</p><div class="manifesto-stamp"><img alt="FUSE" data-fuse-logo><span>PLAY<br>CONNECTED</span></div><button class="button button-primary" data-open-auth="signup"><span data-i18n="discoverNext">قدم بعدی رو شروع کن</span><span class="arrow">↗</span></button></div></section>
 <section class="join-section section-wrap"><div class="join-inner reveal"><div class="section-kicker" data-i18n="nextMatch">مسابقه بعدی از اینجا شروع می‌شه</div><h2 data-i18n-html="ready">آماده‌ای <span class="gradient-text">FUSE</span> بشی؟</h2><p data-i18n="joinText">ما داریم خانه تازه‌ای برای ارتباط گیمرها می‌سازیم. شروع ماجرا همین‌جاست.</p><button class="button button-primary" data-open-auth="signup"><span data-i18n="createAccount">ساخت حساب کاربری</span><span class="arrow">↗</span></button><span class="join-note">FUSE MESSENGER · COMING TO LIFE</span></div></section>
 </main>
