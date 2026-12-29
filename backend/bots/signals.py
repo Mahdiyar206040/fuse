@@ -33,6 +33,8 @@ def publish_channel_message_to_bots(sender, instance, created, **kwargs):
             "reply_to": instance.reply_to_id,
         },
     }
+    if instance.channel.kind != "text":
+        return
     installations = BotInstallation.objects.select_related("bot").filter(
         server_id=instance.channel.server_id,
         bot__is_active=True,
