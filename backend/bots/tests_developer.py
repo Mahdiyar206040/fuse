@@ -56,11 +56,11 @@ class DeveloperAccountTests(TestCase):
 
     def test_existing_profile_is_preserved_and_must_accept_current_terms(self):
         account = DeveloperAccount.objects.create(
-            fuse_user=self.fuse_user, username="dev_owner", password="legacy-hash"
+            fuse_user=self.fuse_user, username="توسعه‌دهنده", password="legacy-hash"
         )
         self.client.force_login(self.fuse_user)
         before_id = account.pk
-        response = self.activate()
+        response = self.activate(username="توسعه‌دهنده")
         self.assertEqual(response.status_code, 200)
         account.refresh_from_db()
         self.assertEqual(account.pk, before_id)
