@@ -594,3 +594,8 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden
 .server-member b{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .server-online-dot{width:7px;height:7px;border-radius:50%;background:#57d69a;box-shadow:0 0 8px #57d69a66}
 .server-no-members{color:var(--muted);font-size:9px}
+
+/* Persistent Developer Hub entry inside account settings. */
+.settings-tabs a.settings-nav-item{display:flex;text-decoration:none;color:inherit;width:100%;text-align:right;}
+.settings-tabs a.settings-nav-item:hover{border-color:var(--accent,#8b79ff);background:var(--surface-hover,#ffffff0a);}
+.settings-tabs a.settings-nav-item em{font-style:normal;}
