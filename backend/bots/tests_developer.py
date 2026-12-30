@@ -91,7 +91,7 @@ class DeveloperAccountTests(TestCase):
         self.assertNotEqual(bot.token_hash, payload["token"])
         self.assertTrue(payload["token"].startswith("fuse_"))
         listed = self.client.get("/api/developer/bots/").json()["bots"]
-        self.assertEqual(listed[0]["username"], "dashboard_bot")
+        self.assertEqual(listed[0]["username"], "dashboardbot")
 
         current = self.post_json(self.client, f"/api/developer/bots/{bot.pk}/token/current/", {})
         self.assertEqual(current.status_code, 200)
