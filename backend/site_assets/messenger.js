@@ -1588,6 +1588,13 @@ $("#resetProfile").addEventListener("click",()=>{if(!state.profile)return;$("#us
 try{state.collapsedSections=JSON.parse(localStorage.getItem("fuseSections")||"{}")||{}}catch(e){state.collapsedSections={}}
 buildEmojiPicker();
 loadServers();startPresence();setView("home");loadProfile();
+const developerSettingsParams=new URLSearchParams(location.search);
+if(developerSettingsParams.get("settings")==="developer"){
+ setView("settings");
+ const developerSettingsTab=$('[data-settings-tab="developer"]');
+ if(developerSettingsTab)developerSettingsTab.click();
+ history.replaceState(null,"",location.pathname);
+}
 (function(){
  const params=new URLSearchParams(location.search);
  const invite=params.get("invite");
