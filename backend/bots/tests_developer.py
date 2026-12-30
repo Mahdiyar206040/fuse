@@ -2,6 +2,7 @@ import json
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
+from django.test.utils import override_settings
 
 from .models import Bot, DeveloperAccount
 
@@ -98,6 +99,10 @@ class DeveloperAccountTests(TestCase):
         bot.refresh_from_db()
         self.assertFalse(bot.is_active)
 
+    @override_settings(STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
     def test_dashboard_route_renders_without_a_separate_login_form(self):
         response = self.client.get("/developers/dashboard/")
         self.assertEqual(response.status_code, 200)
