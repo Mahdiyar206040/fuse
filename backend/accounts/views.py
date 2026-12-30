@@ -1710,6 +1710,9 @@ def api_profile(request):
         if User.objects.exclude(pk=request.user.pk).filter(username__iexact=username).exists(): return _json_error("username_taken", 409)
         request.user.username = username
         request.user.save(update_fields=["username"])
+        # Keep the optional Developer profile handle identical to the FUSE identity.
+        from bots.models import DeveloperAccount
+        DeveloperAccount.objects.filter(fuse_user=request.user).update(username=username)
     for key, limit in (("display_name",40),("bio",180),("status_text",80)):
         if key in data: setattr(profile, key, str(data[key]).strip()[:limit])
     if "theme" in data:
