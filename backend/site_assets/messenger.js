@@ -1540,7 +1540,32 @@ $$("[data-filter]").forEach(b=>b.addEventListener("click",()=>{$$("[data-filter]
 $("#search").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase();$$(".conversation").forEach(c=>c.classList.toggle("hidden",!((c.dataset.name||c.textContent||"").toLocaleLowerCase().includes(q))))});
 $("#fuseHome").addEventListener("click",()=>{clearInlineEdit();$("#chat").classList.remove("server-selected");state.activeServer=null;state.channel=null;state.conversation=null;$("#newChat").hidden=false;$("#newChannel").hidden=true;$("#joinServer").hidden=false;renderEmpty();setView("home")});
 $("#railAddServer").addEventListener("click",createServer);$("#homeCreateServer").addEventListener("click",createServer);
-$$("[data-settings-tab]").forEach(tab=>tab.addEventListener("click",()=>{$$("[data-settings-tab]").forEach(x=>x.classList.toggle("active",x===tab));$$("[data-settings-section]").forEach(section=>section.hidden=section.dataset.settingsSection!==tab.dataset.settingsTab);if(tab.dataset.settingsTab==="wallet")loadWallet();if(tab.dataset.settingsTab==="developer")loadDeveloperAccountState()}));
+async function loadDeveloperAccountState(){
+ const badge=$("#developerAccountBadge"),activation=$("#developerActivationPanel"),active=$("#developerActivePanel");
+ if(!badge||!activation||!active)return;
+ badge.textContent="در حال بررسی…";badge.className="developer-status-badge";
+ try{
+  const data=await api("/api/developer/me/");
+  const enabled=!!data.authenticated;
+  badge.textContent=enabled?"فعال":"غیرفعال";badge.classList.toggle("is-active",enabled);
+  activation.hidden=enabled;active.hidden=!enabled;
+  if(data.developer?.username)$("#developerFuseUsername").textContent="@"+data.developer.username;
+ }catch(error){badge.textContent="خطا در دریافت وضعیت";toast(messageFor(error),"error")}
+}
+$("#activateDeveloperAccount")?.addEventListener("click",async()=>{
+ const button=$("#activateDeveloperAccount"),message=$("#developerActivationMessage");
+ message.textContent="";
+ if(!$("#developerTermsAccept").checked){message.textContent="برای فعال‌سازی باید شرایط و ضوابط را بپذیری.";return}
+ button.disabled=true;button.textContent="در حال فعال‌سازی…";
+ try{
+  await api("/api/developer/register/",{method:"POST",body:JSON.stringify({terms_accepted:true,terms_version:"1.0"})});
+  toast("حساب توسعه‌دهنده فعال شد.","success");await loadDeveloperAccountState();
+ }catch(error){
+  const messages={developer_terms_outdated:"شرایط به‌روزرسانی شده است؛ صفحه را تازه‌سازی کن.",developer_identity_conflict:"تطبیق شناسه حساب با یک پروفایل قدیمی ممکن نشد؛ با پشتیبانی تماس بگیر.",developer_account_disabled:"این حساب توسعه‌دهنده غیرفعال شده است."};
+  message.textContent=messages[error.message]||messageFor(error);
+ }finally{button.disabled=false;button.textContent="پذیرش شرایط و فعال‌سازی حساب توسعه‌دهنده"}
+});
+$("[data-settings-tab]").forEach(tab=>tab.addEventListener("click",()=>{$("[data-settings-tab]").forEach(x=>x.classList.toggle("active",x===tab));$("[data-settings-section]").forEach(section=>section.hidden=section.dataset.settingsSection!==tab.dataset.settingsTab);if(tab.dataset.settingsTab==="wallet")loadWallet();if(tab.dataset.settingsTab==="developer")loadDeveloperAccountState()}));
 /* ---------- کیف پول تومانی ---------- */
 async function loadWallet(){
  try{
