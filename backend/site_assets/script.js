@@ -1,6 +1,6 @@
 (() => {
   const requestedNext = new URLSearchParams(window.location.search).get("next");
-  const authNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : "/app/";
+  const authNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/app/";
   const translations = {
     fa: {
       navAbout:"درباره فیوز",navFeatures:"امکانات",navCommunity:"جامعه گیمرها",getStarted:"شروع کنید",
