@@ -455,11 +455,6 @@ def developer_register(request):
     # Developer identity is the FUSE identity: there is no separate handle.
     username = request.user.get_username()
     account = DeveloperAccount.objects.filter(fuse_user=request.user).first()
-    collision = DeveloperAccount.objects.filter(username__iexact=username).exclude(
-        pk=account.pk if account else None
-    ).exists()
-    if collision:
-        return _error("developer_identity_conflict", 409)
     if account:
         if not account.is_active:
             return _error("developer_account_disabled", 403)
