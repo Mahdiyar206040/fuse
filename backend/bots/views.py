@@ -447,8 +447,6 @@ def developer_register(request):
     if data is None:
         return _error("invalid_request")
     username = str(data.get("username", "")).strip()
-    if not 3 <= len(username) <= 32 or not username.isascii() or not username.replace("_", "").replace("-", "").isalnum():
-        return _error("invalid_developer_username")
     if data.get("terms_accepted") is not True:
         return _error("developer_terms_required", 400)
     if data.get("terms_version") != DEVELOPER_TERMS_VERSION:
@@ -458,6 +456,7 @@ def developer_register(request):
     if account:
         if not account.is_active:
             return _error("developer_account_disabled", 403)
+        # Existing public handles are preserved exactly, including legacy non-ASCII handles.
         if account.username != username:
             return _error("developer_username_locked", 409)
         account.terms_version = DEVELOPER_TERMS_VERSION
@@ -467,6 +466,8 @@ def developer_register(request):
         account.save(update_fields=["terms_version", "terms_accepted_at", "password"])
         return JsonResponse({"ok": True, "created": False, "developer": {"username": account.username}})
 
+    if not 3 <= len(username) <= 32 or not username.isascii() or not username.replace("_", "").replace("-", "").isalnum():
+        return _error("invalid_developer_username")
     if DeveloperAccount.objects.filter(username__iexact=username).exists():
         return _error("developer_username_taken", 409)
     account = DeveloperAccount.objects.create(
