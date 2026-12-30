@@ -87,6 +87,7 @@ class DeveloperAccountTests(TestCase):
         payload = created.json()
         bot = Bot.objects.get(pk=payload["bot"]["id"])
         self.assertEqual(bot.owner, self.fuse_user)
+        self.assertEqual(bot.bot_user.get_username(), "dashboard_bot")
         self.assertNotEqual(bot.token_hash, payload["token"])
         self.assertTrue(payload["token"].startswith("fuse_"))
 
@@ -106,7 +107,8 @@ class DeveloperAccountTests(TestCase):
     def test_dashboard_route_renders_without_a_separate_login_form(self):
         response = self.client.get("/developers/dashboard/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "شرایط و ضوابط")
+        self.assertContains(response, "تنظیمات حساب FUSE")
+        self.assertNotContains(response, "ورود به حساب FUSE")
 
         # Visiting the public landing/dashboard must not clear the FUSE session.
         self.client.force_login(self.fuse_user)
