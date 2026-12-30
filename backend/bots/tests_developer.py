@@ -107,3 +107,9 @@ class DeveloperAccountTests(TestCase):
         response = self.client.get("/developers/dashboard/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "شرایط و ضوابط")
+
+        # Visiting the public landing/dashboard must not clear the FUSE session.
+        self.client.force_login(self.fuse_user)
+        response = self.client.get("/developers/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
