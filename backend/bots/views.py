@@ -579,7 +579,7 @@ def developer_bot_create(request):
 @_developer_required
 @require_POST
 def developer_bot_regenerate_token(request, bot_id):
-    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user, is_active=True).first()
+    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user).first()
     if not bot:
         return _error("bot_not_found", 404)
     token = _new_token()
@@ -648,7 +648,7 @@ def developer_bot_detail(request, bot_id):
 @_developer_required
 @require_POST
 def developer_bot_current_token(request, bot_id):
-    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user, is_active=True).first()
+    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user).first()
     if not bot:
         return _error("bot_not_found", 404)
     if not bot.token_encrypted:
