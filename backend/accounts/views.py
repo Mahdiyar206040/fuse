@@ -323,7 +323,7 @@ def google_login(request):
     request.session["google_oauth_nonce"] = nonce
     request.session["google_oauth_verifier"] = verifier
     requested_next = request.GET.get("next", "")
-    if requested_next.startswith("/") and not requested_next.startswith("//"):
+    if requested_next.startswith("/") and not requested_next.startswith("//") and "\\" not in requested_next:
         request.session["google_oauth_next"] = requested_next
     else:
         request.session["google_oauth_next"] = "/app/"
