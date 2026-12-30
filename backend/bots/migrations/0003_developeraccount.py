@@ -1,6 +1,7 @@
 # Generated for the independent FUSE Developer account.
 from django.db import migrations, models
-import django.db.models.deletion\nfrom django.conf import settings
+import django.db.models.deletion
+from django.conf import settings
 
 
 class Migration(migrations.Migration):
