@@ -1,4 +1,6 @@
 (() => {
+  const requestedNext = new URLSearchParams(window.location.search).get("next");
+  const authNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/app/";
   const translations = {
     fa: {
       navAbout:"درباره فیوز",navFeatures:"امکانات",navCommunity:"جامعه گیمرها",getStarted:"شروع کنید",
@@ -72,7 +74,7 @@
   window.addEventListener("popstate",()=>{if(window.location.pathname!=="/auth/"){$("#authOverlay").classList.remove("open");$("#authOverlay").setAttribute("aria-hidden","true");document.body.style.overflow=""}});
   
   $("#togglePassword").addEventListener("click",()=>{const input=$("#password");input.type=input.type==="password"?"text":"password"});
-  $("#googleAuth").addEventListener("click",()=>{$("#googleAuth").disabled=true;$("#authFeedback").textContent=currentLang==="fa"?"در حال انتقال به ورود امن گوگل…":"Redirecting to secure Google sign-in…";window.location.assign("/auth/google/")});
+  $("#googleAuth").addEventListener("click",()=>{$("#googleAuth").disabled=true;$("#authFeedback").textContent=currentLang==="fa"?"در حال انتقال به ورود امن گوگل…":"Redirecting to secure Google sign-in…";window.location.assign("/auth/google/?next="+encodeURIComponent(authNext))});
   if(window.location.pathname==="/auth/"){authStep="email";renderAuthStep();$("#authOverlay").classList.add("open");$("#authOverlay").setAttribute("aria-hidden","false");document.body.style.overflow="hidden"}
   const authResult=new URLSearchParams(window.location.search).get("auth");
   if(authResult){
@@ -93,10 +95,10 @@
     e.preventDefault();const button=$("#emailSubmit");button.disabled=true;$("#authFeedback").textContent=currentLang==="fa"?"در حال بررسی…":"Please wait…";
     try{
       if(authStep==="email"){authEmail=$("#email").value.trim().toLowerCase();const data=await sendAuth("/api/auth/email-step/",{email:authEmail});authStep=data.step;$("#email").value=authEmail;renderAuthStep();$("#authFeedback").textContent=authStep==="password"?(currentLang==="fa"?"حساب پیدا شد؛ رمز عبور را وارد کن.":"Account found. Enter your password."):(currentLang==="fa"?"کد تأیید به ایمیلت ارسال شد.":"A verification code was sent to your email.")}
-      else if(authStep==="password"){await sendAuth("/api/auth/login/",{email:authEmail,password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"ورود موفق بود.":"Signed in.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),350)}
+      else if(authStep==="password"){await sendAuth("/api/auth/login/",{email:authEmail,password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"ورود موفق بود.":"Signed in.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign(authNext),350)}
       else if(authStep==="verify_email"){await sendAuth("/api/auth/verify-email/",{email:authEmail,code:$("#emailCode").value.trim()});authStep="new_credentials";renderAuthStep();$("#authFeedback").textContent=currentLang==="fa"?"ایمیل تأیید شد؛ حالا مشخصات حسابت را بساز.":"Email verified. Create your account details."}
-      else if(authStep==="new_credentials"){const data=await sendAuth("/api/auth/register/",{email:authEmail,username:$("#username").value.trim(),password:$("#password").value});if(data.authenticated){$("#authFeedback").textContent=currentLang==="fa"?"حساب ساخته شد.":"Account created.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign("/app/"),350)}}
-      else if(authStep==="google_username"){await sendAuth("/api/auth/google/profile/",{username:$("#username").value.trim(),password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"پروفایل تکمیل شد.":"Profile completed.";setTimeout(()=>location.assign("/app/"),350)}
+      else if(authStep==="new_credentials"){const data=await sendAuth("/api/auth/register/",{email:authEmail,username:$("#username").value.trim(),password:$("#password").value});if(data.authenticated){$("#authFeedback").textContent=currentLang==="fa"?"حساب ساخته شد.":"Account created.";document.documentElement.dataset.authenticated="true";setTimeout(()=>location.assign(authNext),350)}}
+      else if(authStep==="google_username"){await sendAuth("/api/auth/google/profile/",{username:$("#username").value.trim(),password:$("#password").value});$("#authFeedback").textContent=currentLang==="fa"?"پروفایل تکمیل شد.":"Profile completed.";setTimeout(()=>location.assign(authNext),350)}
     }catch(error){$("#authFeedback").textContent=authMessage(error.message)}
     finally{button.disabled=false}
   });
