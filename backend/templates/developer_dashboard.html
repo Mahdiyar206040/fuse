@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#090b16"><meta name="description" content="مدیریت یکپارچه ربات‌ها و ابزارهای توسعه FUSE."><title>Developer Console · FUSE</title>
 <link rel="icon" type="image/png" href="{% static 'assets/fuse-developer-mark.png' %}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'site/developer-dashboard.css' %}?v=20261230console4">
+<link rel="stylesheet" href="{% static 'site/developer-dashboard.css' %}?v=20261230motion1">
 </head>
 <body>
 <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
-<header class="bar"><a class="brand" href="/developers/"><img src="{% static 'assets/fuse-developer-mark.png' %}" alt=""><span>FUSE <small>DEVELOPER CONSOLE</small></span></a><div class="bar-right"><a href="#developerWiki">ویکی و مستندات</a><a href="/developers/">صفحه اصلی هاب ↗</a><a href="/">بازگشت به FUSE ↗</a></div></header>
+<header class="bar"><a class="brand" href="/developers/"><img src="{% static 'assets/fuse-developer-mark.png' %}" alt=""><span>FUSE <small>DEVELOPER CONSOLE</small></span></a><div class="bar-right"><a href="/developers/">بخش توسعه‌دهندگان</a><a href="/">ورود به پیام‌رسان FUSE</a></div></header>
 <main class="shell">
 <section id="authView" class="access-gate hidden">
  <div class="access-gate-mark">&lt;/&gt;</div><span class="eyebrow">FUSE DEVELOPER CONSOLE</span>
@@ -18,12 +18,12 @@
  <a class="primary gate-link" href="/app/?settings=developer">رفتن به تنظیمات حساب FUSE <span>↗</span></a>
 </section>
 <section id="dashboardView" class="dashboard hidden">
-<div class="welcome"><div><span class="eyebrow"><i></i> FUSE DEVELOPER WORKSPACE</span><h1>کنسول <em>توسعه‌دهندگان</em></h1><p>مدیریت هویت ربات‌ها، توکن‌ها و اتصال آن‌ها به اکوسیستم FUSE.</p><div class="welcome-identity"><span class="identity-pulse"></span><span>متصل به حساب FUSE</span><b id="developerName">@Developer</b></div></div><a href="/app/?settings=developer" class="outline">تنظیمات حساب FUSE <span>↗</span></a></div>
+<div class="welcome"><div><span class="eyebrow"><i></i> FUSE DEVELOPER WORKSPACE</span><h1>کنسول <em>توسعه‌دهندگان</em></h1><p>مدیریت هویت ربات‌ها، توکن‌ها و اتصال آن‌ها به اکوسیستم FUSE.</p><div class="welcome-identity"><span class="identity-pulse"></span><span>متصل به حساب FUSE</span><b id="developerName">@Developer</b></div></div><a href="/app/?settings=developer" class="settings-cta"><span class="settings-cta-icon">⚙</span><span><b>تنظیمات حساب</b><small>مدیریت حساب توسعه‌دهنده در FUSE</small></span><span class="settings-cta-arrow">←</span></a></div>
 <div class="stats"><article><span>ربات‌های ثبت‌شده</span><strong id="totalBots">۰</strong><small>تمام اپلیکیشن‌های تو</small></article><article><span>ربات‌های فعال</span><strong id="activeBots">۰</strong><small>قابل استفاده از طریق API</small></article><article><span>سرورهای متصل</span><strong id="totalServers">۰</strong><small>مجموع نصب‌ها</small></article></div>
 <div class="section-head"><div><span class="eyebrow">BOT APPLICATIONS / 01</span><h2>ربات‌های من</h2><p>هویت، وضعیت اجرا و دسترسی‌های هر ربات را از اینجا کنترل کن.</p></div><button id="createBotBtn" class="primary compact">＋ ساخت ربات جدید</button></div>
 <div id="botsGrid" class="bots-grid"><div class="loading">در حال دریافت ربات‌ها…</div></div>
-<section class="wiki-embed-card" id="developerWiki"><div class="wiki-embed-head"><div><span class="eyebrow">FUSE KNOWLEDGE BASE</span><h2>ویکی و مستندات توسعه‌دهندگان</h2><p>راهنمای SDK، آموزش‌ها و مرجع API را بدون خروج از کنسول مطالعه کن.</p></div><a href="/developers/#wiki" target="_blank" rel="noopener">باز کردن در صفحه کامل ↗</a></div><iframe class="wiki-embed-frame" src="/developers/#wiki" title="ویکی توسعه‌دهندگان FUSE" loading="lazy"></iframe></section>
-<div class="bottom-grid"><article class="info-card"><span class="info-icon">⌘</span><h3>مستندات و SDKها</h3><p>با Python و سایر زبان‌های پشتیبانی‌شده به FUSE متصل شو.</p><a href="/developers/#wiki">مطالعه مستندات ↗</a></article><article class="info-card"><span class="info-icon">◇</span><h3>امنیت توکن‌ها</h3><p>توکن کامل فقط هنگام ساخت یا بازنشانی نمایش داده می‌شود. آن را محرمانه نگه دار.</p><a href="/developers/#token">راهنمای امنیت ↗</a></article></div>
+<section class="wiki-embed-card" id="developerWiki"><div class="wiki-embed-head"><div><span class="eyebrow">FUSE KNOWLEDGE BASE</span><h2>ویکی و مستندات توسعه‌دهندگان</h2><p>راهنمای SDK، آموزش‌ها و مرجع API را بدون خروج از کنسول مطالعه کن.</p></div></div><iframe class="wiki-embed-frame" src="/developers/#wiki" title="ویکی توسعه‌دهندگان FUSE" loading="lazy"></iframe></section>
+<div class="bottom-grid"><article class="info-card"><span class="info-icon">⌘</span><h3>مستندات و SDKها</h3><p>با Python و سایر زبان‌های پشتیبانی‌شده به FUSE متصل شو.</p><a href="#developerWiki">مطالعه مستندات ↗</a></article><article class="info-card"><span class="info-icon">◇</span><h3>امنیت توکن‌ها</h3><p>توکن کامل فقط هنگام ساخت یا بازنشانی نمایش داده می‌شود. آن را محرمانه نگه دار.</p><a href="#developerWiki">مطالعه راهنمای امنیت در ویکی ↗</a></article></div>
 </section>
 </main>
 <div id="createBotModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="createBotTitle"><div class="modal-card create-bot-card"><button id="closeCreateBot" class="close" aria-label="بستن">×</button><span class="eyebrow">NEW BOT APPLICATION</span><h2 id="createBotTitle">ساخت ربات جدید</h2><p>برای رباتت یک هویت مستقل بساز. نام کاربری باید یکتا باشد و بعداً قابل تغییر نیست.</p><form id="createBotForm" class="create-bot-form">
