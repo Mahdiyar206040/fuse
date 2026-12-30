@@ -17,67 +17,71 @@ class DeveloperAccountTests(TestCase):
         self.client = Client()
 
     def post_json(self, client, path, payload):
-        return client.post(
-            path,
-            data=json.dumps(payload),
-            content_type="application/json",
-        )
+        return client.post(path, data=json.dumps(payload), content_type="application/json")
 
-    def test_developer_registration_requires_fuse_login(self):
-        response = self.post_json(
-            self.client,
-            "/api/developer/register/",
-            {"username": "dev_owner", "password": "Developer!Pass2026"},
-        )
-        self.assertEqual(response.status_code, 302)
+    def activate(self, client=None, username="dev_owner"):
+        client = client or self.client
+        return self.post_json(client, "/api/developer/register/", {
+            "username": username,
+            "terms_accepted": True,
+            "terms_version": "1.0",
+        })
+
+    def test_developer_activation_requires_fuse_login(self):
+        response = self.activate()
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["error"], "fuse_auth_required")
         self.assertFalse(DeveloperAccount.objects.exists())
 
-    def test_developer_account_is_separate_and_can_login_without_fuse_login(self):
+    def test_activation_requires_explicit_terms_acceptance(self):
         self.client.force_login(self.fuse_user)
-        response = self.post_json(
-            self.client,
-            "/api/developer/register/",
-            {"username": "dev_owner", "password": "Developer!Pass2026"},
-        )
+        response = self.post_json(self.client, "/api/developer/register/", {
+            "username": "dev_owner", "terms_accepted": False, "terms_version": "1.0",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(DeveloperAccount.objects.exists())
+
+    def test_activation_creates_profile_on_shared_fuse_identity(self):
+        self.client.force_login(self.fuse_user)
+        response = self.activate()
         self.assertEqual(response.status_code, 201)
         account = DeveloperAccount.objects.get(fuse_user=self.fuse_user)
-        self.assertNotEqual(account.password, "Developer!Pass2026")
-        self.assertTrue(account.password.startswith("pbkdf2_"))
+        self.assertEqual(account.username, "dev_owner")
+        self.assertTrue(account.terms_accepted_at)
+        self.assertEqual(account.terms_version, "1.0")
+        self.assertTrue(account.password.startswith("!"))
+        self.assertTrue(self.client.get("/api/developer/me/").json()["authenticated"])
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
 
-        developer_client = Client()
-        login_response = self.post_json(
-            developer_client,
-            "/api/developer/login/",
-            {"username": "dev_owner", "password": "Developer!Pass2026"},
+    def test_existing_profile_is_preserved_and_must_accept_current_terms(self):
+        account = DeveloperAccount.objects.create(
+            fuse_user=self.fuse_user, username="dev_owner", password="legacy-hash"
         )
-        self.assertEqual(login_response.status_code, 200)
-        self.assertTrue(login_response.json()["ok"])
-        self.assertTrue(developer_client.get("/api/developer/me/").json()["authenticated"])
-
-    def test_duplicate_developer_account_is_rejected(self):
         self.client.force_login(self.fuse_user)
-        payload = {"username": "dev_owner", "password": "Developer!Pass2026"}
-        self.assertEqual(self.post_json(self.client, "/api/developer/register/", payload).status_code, 201)
-        duplicate = self.post_json(
-            self.client,
-            "/api/developer/register/",
-            {"username": "another_dev", "password": "Another!Pass2026"},
-        )
-        self.assertEqual(duplicate.status_code, 409)
-        self.assertEqual(DeveloperAccount.objects.count(), 1)
+        before_id = account.pk
+        response = self.activate()
+        self.assertEqual(response.status_code, 200)
+        account.refresh_from_db()
+        self.assertEqual(account.pk, before_id)
+        self.assertTrue(account.terms_accepted_at)
+        self.assertTrue(account.password.startswith("!"))
+
+    def test_standalone_developer_login_is_retired(self):
+        response = self.post_json(self.client, "/api/developer/login/", {
+            "username": "dev_owner", "password": "anything",
+        })
+        self.assertEqual(response.status_code, 410)
+
+    def test_developer_logout_does_not_log_out_of_fuse(self):
+        self.client.force_login(self.fuse_user)
+        response = self.post_json(self.client, "/api/developer/logout/", {})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
 
     def test_developer_session_can_create_and_manage_its_bots(self):
         self.client.force_login(self.fuse_user)
-        self.post_json(
-            self.client,
-            "/api/developer/register/",
-            {"username": "dev_owner", "password": "Developer!Pass2026"},
-        )
-        created = self.post_json(
-            self.client,
-            "/api/developer/bots/create/",
-            {"name": "Dashboard bot"},
-        )
+        self.activate()
+        created = self.post_json(self.client, "/api/developer/bots/create/", {"name": "Dashboard bot"})
         self.assertEqual(created.status_code, 201)
         payload = created.json()
         bot = Bot.objects.get(pk=payload["bot"]["id"])
@@ -85,23 +89,16 @@ class DeveloperAccountTests(TestCase):
         self.assertNotEqual(bot.token_hash, payload["token"])
         self.assertTrue(payload["token"].startswith("fuse_"))
 
-        regenerated = self.post_json(
-            self.client,
-            f"/api/developer/bots/{bot.pk}/token/",
-            {},
-        )
+        regenerated = self.post_json(self.client, f"/api/developer/bots/{bot.pk}/token/", {})
         self.assertEqual(regenerated.status_code, 200)
         self.assertNotEqual(regenerated.json()["token"], payload["token"])
 
-        disabled = self.post_json(
-            self.client,
-            f"/api/developer/bots/{bot.pk}/status/",
-            {"active": False},
-        )
+        disabled = self.post_json(self.client, f"/api/developer/bots/{bot.pk}/status/", {"active": False})
         self.assertEqual(disabled.status_code, 200)
         bot.refresh_from_db()
         self.assertFalse(bot.is_active)
 
-    def test_dashboard_route_renders(self):
+    def test_dashboard_route_renders_without_a_separate_login_form(self):
         response = self.client.get("/developers/dashboard/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "شرایط و ضوابط")
