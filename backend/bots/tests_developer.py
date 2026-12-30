@@ -88,6 +88,9 @@ class DeveloperAccountTests(TestCase):
         bot = Bot.objects.get(pk=payload["bot"]["id"])
         self.assertEqual(bot.owner, self.fuse_user)
         self.assertEqual(bot.bot_user.get_username(), "dashboardbot")
+        bot_profile = self.client.get(f"/api/users/{bot.bot_user_id}/profile/").json()["profile"]
+        self.assertTrue(bot_profile["is_bot"])
+        self.assertEqual(bot_profile["bot_name"], "Dashboard bot")
         self.assertNotEqual(bot.token_hash, payload["token"])
         self.assertTrue(payload["token"].startswith("fuse_"))
         listed = self.client.get("/api/developer/bots/").json()["bots"]
