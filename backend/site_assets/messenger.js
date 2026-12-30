@@ -97,7 +97,7 @@ function newConversation(){
  fields.querySelector("input[name=usernames]").focus();
 }
 function openNewConversation(){newConversation()}
-function renderConversations(items){const root=$("#conversations");root.innerHTML="";if(!items||!items.length){root.innerHTML='<div class="list-empty conversation-none"><span class="none-icon">◌</span><b>هنوز گفتگویی نداری</b><small>از دکمهٔ «گفتگوی جدید» اولین ارتباطت را بساز.</small></div>';return}
+function renderConversations(items){state.conversations=items||[];const root=$("#conversations");root.innerHTML="";if(!items||!items.length){root.innerHTML='<div class="list-empty conversation-none"><span class="none-icon">◌</span><b>هنوز گفتگویی نداری</b><small>از دکمهٔ «گفتگوی جدید» اولین ارتباطت را بساز.</small></div>';return}
  items.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="conversation"+(c.id===state.conversation?" active":"");
  const isGroup=c.kind==="group",peer=(c.members||[])[0];
  const label=isGroup?(c.title||"گروه"):(peer?.display_name||peer?.username||c.title||"گفتگو");
@@ -106,8 +106,30 @@ function renderConversations(items){const root=$("#conversations");root.innerHTM
  b.innerHTML='<i class="person '+(isGroup?"group-avatar":"direct-avatar")+'">'+avatar+'</i><span><b>'+escapeHTML(label)+(isGroup?' <em>گروه</em>':"")+'</b><small>'+escapeHTML(c.last_message?.content||"هنوز پیامی ارسال نشده")+'</small></span><time>'+time(c.last_message?.created_at)+'</time>';
  b.addEventListener("click",()=>openConversation(c.id,label,c.kind));root.append(b)})}
 async function loadConversations(){try{const d=await api("/api/conversations/");renderConversations(d.conversations||[]);if(state.conversation&&!(d.conversations||[]).some(c=>c.id===state.conversation)){state.conversation=null;state.channel=null;renderEmpty()}}catch(e){$("#conversations").innerHTML='<div class="list-empty">بارگذاری گفتگوها انجام نشد.</div>';toast(messageFor(e),"error")}}
-function renderEmpty(){stopPresence();$("#chat").classList.remove("stage-layout");clearInlineEdit();resetReply();resetAttachment();$("#newChannel").hidden=true;$("#newChat").hidden=false;$("#joinServer").hidden=false;$("#chat").classList.remove("server-selected");$(".app-shell").classList.remove("server-mode");$("#serverSidebar").hidden=true;$("#serverWelcome").hidden=true;$("#stageRoom").hidden=true;$$("#serverRail .server-rail-item").forEach(button=>button.classList.remove("active"));$("#emptyChat").hidden=false;$("#feed").innerHTML="";$("#composerWrap").hidden=true;$("#context").textContent="گفتگوهای خصوصی";$("#contextType").textContent="/ پیام‌های شخصی و گروه‌ها";
+function renderEmpty(){$("#directChatHeader").hidden=true;stopPresence();$("#chat").classList.remove("stage-layout");clearInlineEdit();resetReply();resetAttachment();$("#newChannel").hidden=true;$("#newChat").hidden=false;$("#joinServer").hidden=false;$("#chat").classList.remove("server-selected");$(".app-shell").classList.remove("server-mode");$("#serverSidebar").hidden=true;$("#serverWelcome").hidden=true;$("#stageRoom").hidden=true;$$("#serverRail .server-rail-item").forEach(button=>button.classList.remove("active"));$("#emptyChat").hidden=false;$("#feed").innerHTML="";$("#composerWrap").hidden=true;$("#context").textContent="گفتگوهای خصوصی";$("#contextType").textContent="/ پیام‌های شخصی و گروه‌ها";
  $("#conversationHeadingTitle").textContent="گفتگوهای خصوصی";$("#conversationHeadingSubtitle").textContent="گفتگوهای شخصی و گروهی تو، همین‌جا.";state.editingMessage=null}
+
+function updateDirectChatHeader(){
+ const header=$("#directChatHeader");
+ if(!state.conversation){header.hidden=true;return}
+ const item=(state.conversations||[]).find(c=>String(c.id)===String(state.conversation));
+ const isGroup=state.conversationKind==="group"||item?.kind==="group";
+ const peer=isGroup?null:(item?.members||[]).find(member=>String(member.id)!==String(state.me?.id))||(item?.members||[])[0]||null;
+ const title=isGroup?(item?.title||$("#conversationHeadingTitle").textContent):(peer?.display_name||peer?.username||$("#conversationHeadingTitle").textContent);
+ const avatar=$("#directHeaderAvatar");
+ avatar.innerHTML=peer?.avatar_data?'<img src="'+peer.avatar_data+'" alt="">':escapeHTML((title||"?").trim().slice(0,1).toUpperCase());
+ avatar.classList.toggle("is-group",isGroup);
+ $("#directHeaderName").textContent=title;
+ $("#directHeaderSubtitle").textContent=isGroup?((item?.members?.length||0).toLocaleString("fa-IR")+" عضو · گفتگوی گروهی"):(peer?.is_bot?"ربات FUSE · گفتگوی خصوصی":"گفتگوی خصوصی");
+ $("#directHeaderPresence").textContent=isGroup?"گروه":(peer?.online?"آنلاین":"گفتگوی خصوصی");
+ $("#directHeaderPresence").classList.toggle("is-online",!!peer?.online&&!isGroup);
+ $("#directHeaderProfile").disabled=!peer;
+ $("#directHeaderProfileAction").hidden=isGroup||!peer;
+ $("#directHeaderProfile").onclick=()=>{if(peer)openUserProfile(peer.id)};
+ $("#directHeaderProfileAction").onclick=()=>{if(peer)openUserProfile(peer.id)};
+ header.hidden=false;
+}
+
 async function openConversation(id,title,kind){
  $("#chat").classList.remove("stage-layout");
  kind=kind||state.conversationKind||"direct";state.conversationKind=kind;
@@ -119,7 +141,7 @@ async function openConversation(id,title,kind){
  $("#message").disabled=false;const submit=$("#form button[type=submit]");if(submit)submit.disabled=false;
  $("#message").placeholder=kind==="group"?"پیام به گروه…":"پیام به "+title+"…";
  $("#composeHint").textContent="Enter برای ارسال · Shift + Enter برای خط جدید";
- await loadConversations();restoreDraft();await loadMessages();
+ await loadConversations();updateDirectChatHeader();restoreDraft();await loadMessages();
 }
 /* ---------- رندر پیام‌ها (چیدمان راست/چپ + پاسخ + ری‌اکشن + پیوست + ویس) ---------- */
 function authorMeta(m){
