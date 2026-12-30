@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#090b16"><meta name="description" content="مدیریت یکپارچه ربات‌ها و ابزارهای توسعه FUSE."><title>Developer Console · FUSE</title>
 <link rel="icon" type="image/png" href="{% static 'assets/fuse-developer-mark.png' %}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'site/developer-dashboard.css' %}?v=20261230motion1">
+<link rel="stylesheet" href="{% static 'site/developer-dashboard.css' %}?v=20261230motion2">
 </head>
 <body>
 <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -22,7 +22,7 @@
 <div class="stats"><article><span>ربات‌های ثبت‌شده</span><strong id="totalBots">۰</strong><small>تمام اپلیکیشن‌های تو</small></article><article><span>ربات‌های فعال</span><strong id="activeBots">۰</strong><small>قابل استفاده از طریق API</small></article><article><span>سرورهای متصل</span><strong id="totalServers">۰</strong><small>مجموع نصب‌ها</small></article></div>
 <div class="section-head"><div><span class="eyebrow">BOT APPLICATIONS / 01</span><h2>ربات‌های من</h2><p>هویت، وضعیت اجرا و دسترسی‌های هر ربات را از اینجا کنترل کن.</p></div><button id="createBotBtn" class="primary compact">＋ ساخت ربات جدید</button></div>
 <div id="botsGrid" class="bots-grid"><div class="loading">در حال دریافت ربات‌ها…</div></div>
-<section class="wiki-embed-card" id="developerWiki"><div class="wiki-embed-head"><div><span class="eyebrow">FUSE KNOWLEDGE BASE</span><h2>ویکی و مستندات توسعه‌دهندگان</h2><p id="wikiLoadState">راهنمای SDK، آموزش‌ها و مرجع API را بدون خروج از کنسول مطالعه کن.</p></div></div><iframe class="wiki-embed-frame" src="/developers/#wiki" title="ویکی توسعه‌دهندگان FUSE" loading="eager" referrerpolicy="same-origin"></iframe></section>
+<section class="wiki-embed-card" id="developerWiki"><div class="wiki-embed-head"><div><span class="eyebrow">FUSE KNOWLEDGE BASE</span><h2>ویکی و مستندات توسعه‌دهندگان</h2><p id="wikiLoadState">راهنمای SDK، آموزش‌ها و مرجع API را بدون خروج از کنسول مطالعه کن.</p></div></div><iframe class="wiki-embed-frame" src="/developers/#wiki" title="ویکی توسعه‌دهندگان FUSE" loading="eager" referrerpolicy="same-origin" onload="document.getElementById('wikiLoadState').textContent='ویکی توسعه‌دهندگان بارگذاری شد.'"></iframe><noscript><a href="/developers/#wiki">باز کردن ویکی توسعه‌دهندگان</a></noscript></section>
 <div class="bottom-grid"><article class="info-card"><span class="info-icon">⌘</span><h3>مستندات و SDKها</h3><p>با Python و سایر زبان‌های پشتیبانی‌شده به FUSE متصل شو.</p><a href="#developerWiki">مطالعه مستندات ↗</a></article><article class="info-card"><span class="info-icon">◇</span><h3>امنیت توکن‌ها</h3><p>توکن کامل فقط هنگام ساخت یا بازنشانی نمایش داده می‌شود. آن را محرمانه نگه دار.</p><a href="#developerWiki">مطالعه راهنمای امنیت در ویکی ↗</a></article></div>
 </section>
 </main>
