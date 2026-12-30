@@ -1565,7 +1565,7 @@ $("#activateDeveloperAccount")?.addEventListener("click",async()=>{
   message.textContent=messages[error.message]||messageFor(error);
  }finally{button.disabled=false;button.textContent="پذیرش شرایط و فعال‌سازی حساب توسعه‌دهنده"}
 });
-$("[data-settings-tab]").forEach(tab=>tab.addEventListener("click",()=>{const target=tab.dataset.settingsTab;$("[data-settings-tab]").forEach(x=>x.classList.toggle("active",x===tab));$("[data-settings-section]").forEach(section=>{section.hidden=section.dataset.settingsSection!==target});if(target==="wallet")loadWallet();if(target==="developer")loadDeveloperAccountState()}));
+document.querySelectorAll("[data-settings-tab]").forEach(tab=>tab.addEventListener("click",()=>{const target=tab.dataset.settingsTab;document.querySelectorAll("[data-settings-tab]").forEach(x=>x.classList.toggle("active",x===tab));document.querySelectorAll("[data-settings-section]").forEach(section=>{section.hidden=section.dataset.settingsSection!==target});if(target==="wallet")loadWallet();if(target==="developer")loadDeveloperAccountState()}));
 /* ---------- کیف پول تومانی ---------- */
 async function loadWallet(){
  try{
