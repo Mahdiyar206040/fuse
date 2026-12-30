@@ -389,22 +389,32 @@ def bot_draw_raffle(request, channel_id, message_id):
     return _do_draw(request, message)
 
 
-# FUSE Developer Hub: separate developer credentials and dashboard APIs.
-from django.contrib.auth.hashers import check_password, make_password
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
+# FUSE Developer Hub: one FUSE identity, optional developer profile.
+from django.contrib.auth.hashers import make_password
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from .models import DeveloperAccount
 
+DEVELOPER_TERMS_VERSION = "1.0"
+
 
 def _developer_account(request):
-    account_id = request.session.get("fuse_developer_account_id")
-    if not account_id:
+    if not getattr(request.user, "is_authenticated", False):
         return None
     return DeveloperAccount.objects.select_related("fuse_user").filter(
-        pk=account_id, is_active=True, fuse_user__is_active=True
+        fuse_user=request.user, is_active=True, fuse_user__is_active=True
     ).first()
+
+
+def _fuse_login_required(view):
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return JsonResponse({"ok": False, "error": "fuse_auth_required"}, status=401)
+        return view(request, *args, **kwargs)
+    return wrapped
 
 
 def _developer_required(view):
@@ -412,9 +422,13 @@ def _developer_required(view):
 
     @wraps(view)
     def wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return JsonResponse({"ok": False, "error": "fuse_auth_required"}, status=401)
         account = _developer_account(request)
         if not account:
-            return JsonResponse({"ok": False, "error": "developer_auth_required"}, status=401)
+            return JsonResponse({"ok": False, "error": "developer_profile_required"}, status=403)
+        if account.terms_version != DEVELOPER_TERMS_VERSION or not account.terms_accepted_at:
+            return JsonResponse({"ok": False, "error": "developer_terms_required"}, status=403)
         request.developer_account = account
         return view(request, *args, **kwargs)
     return wrapped
@@ -426,68 +440,78 @@ def developer_dashboard(request):
     return render(request, "developer_dashboard.html")
 
 
-@login_required(login_url="/")
+@_fuse_login_required
 @require_POST
 def developer_register(request):
     data = _body(request)
     if data is None:
         return _error("invalid_request")
     username = str(data.get("username", "")).strip()
-    password = str(data.get("password", ""))
     if not 3 <= len(username) <= 32 or not username.replace("_", "").replace("-", "").isalnum():
         return _error("invalid_developer_username")
+    if data.get("terms_accepted") is not True:
+        return _error("developer_terms_required", 400)
+    if data.get("terms_version") != DEVELOPER_TERMS_VERSION:
+        return _error("developer_terms_outdated", 409)
+
+    account = DeveloperAccount.objects.filter(fuse_user=request.user).first()
+    if account:
+        if not account.is_active:
+            return _error("developer_account_disabled", 403)
+        if account.username != username:
+            return _error("developer_username_locked", 409)
+        account.terms_version = DEVELOPER_TERMS_VERSION
+        account.terms_accepted_at = timezone.now()
+        # Invalidate any legacy standalone developer password; FUSE is the only identity.
+        account.password = make_password(None)
+        account.save(update_fields=["terms_version", "terms_accepted_at", "password"])
+        return JsonResponse({"ok": True, "created": False, "developer": {"username": account.username}})
+
     if DeveloperAccount.objects.filter(username__iexact=username).exists():
         return _error("developer_username_taken", 409)
-    if DeveloperAccount.objects.filter(fuse_user=request.user).exists():
-        return _error("developer_account_exists", 409)
-    try:
-        validate_password(password, user=request.user)
-    except ValidationError:
-        return _error("weak_password")
     account = DeveloperAccount.objects.create(
-        fuse_user=request.user, username=username, password=make_password(password)
+        fuse_user=request.user,
+        username=username,
+        password=make_password(None),
+        terms_version=DEVELOPER_TERMS_VERSION,
+        terms_accepted_at=timezone.now(),
     )
-    request.session.cycle_key()
-    request.session["fuse_developer_account_id"] = account.pk
-    return JsonResponse({"ok": True, "developer": {"username": account.username}}, status=201)
+    return JsonResponse({"ok": True, "created": True, "developer": {"username": account.username}}, status=201)
 
 
 @require_POST
 def developer_login(request):
-    data = _body(request)
-    if data is None:
-        return _error("invalid_request")
-    username = str(data.get("username", "")).strip()
-    password = str(data.get("password", ""))
-    account = DeveloperAccount.objects.select_related("fuse_user").filter(
-        username__iexact=username, is_active=True, fuse_user__is_active=True
-    ).first()
-    if not account or not check_password(password, account.password):
-        return _error("invalid_credentials", 401)
-    account.last_login = timezone.now()
-    account.save(update_fields=["last_login"])
-    request.session.cycle_key()
-    request.session["fuse_developer_account_id"] = account.pk
-    return JsonResponse({"ok": True, "developer": {"username": account.username}})
+    # Standalone developer credentials are intentionally retired.
+    return _error("fuse_login_required", 410)
 
 
 @require_POST
 def developer_logout(request):
-    request.session.pop("fuse_developer_account_id", None)
-    request.session.cycle_key()
-    return JsonResponse({"ok": True})
+    # Developer Hub has no independent session. Never log the user out of FUSE here.
+    return JsonResponse({"ok": True, "shared_session": True})
 
 
 @require_GET
 def developer_me(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"ok": True, "fuse_authenticated": False, "authenticated": False})
     account = _developer_account(request)
     if not account:
-        return JsonResponse({"ok": True, "authenticated": False})
-    return JsonResponse({"ok": True, "authenticated": True, "developer": {
-        "username": account.username,
-        "fuse_username": account.fuse_user.get_username(),
-        "created_at": account.created_at.isoformat(),
-    }})
+        return JsonResponse({
+            "ok": True, "fuse_authenticated": True, "authenticated": False,
+            "terms_version": DEVELOPER_TERMS_VERSION,
+        })
+    accepted = account.terms_version == DEVELOPER_TERMS_VERSION and bool(account.terms_accepted_at)
+    return JsonResponse({
+        "ok": True, "fuse_authenticated": True, "authenticated": accepted,
+        "has_profile": True, "terms_accepted": accepted,
+        "terms_version": DEVELOPER_TERMS_VERSION,
+        "developer": {
+            "username": account.username,
+            "fuse_username": account.fuse_user.get_username(),
+            "created_at": account.created_at.isoformat(),
+        },
+    })
 
 
 @_developer_required
