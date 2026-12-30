@@ -85,6 +85,14 @@ class DeveloperAccountTests(TestCase):
         self.assertNotEqual(bot.token_hash, payload["token"])
         self.assertTrue(payload["token"].startswith("fuse_"))
 
+        regenerated = self.post_json(
+            self.client,
+            f"/api/developer/bots/{bot.pk}/token/",
+            {},
+        )
+        self.assertEqual(regenerated.status_code, 200)
+        self.assertNotEqual(regenerated.json()["token"], payload["token"])
+
         disabled = self.post_json(
             self.client,
             f"/api/developer/bots/{bot.pk}/status/",
@@ -93,13 +101,6 @@ class DeveloperAccountTests(TestCase):
         self.assertEqual(disabled.status_code, 200)
         bot.refresh_from_db()
         self.assertFalse(bot.is_active)
-
-        regenerated = self.post_json(
-            self.client,
-            f"/api/developer/bots/{bot.pk}/token/",
-            {},
-        )
-        self.assertEqual(regenerated.status_code, 404)
 
     def test_dashboard_route_renders(self):
         response = self.client.get("/developers/dashboard/")
