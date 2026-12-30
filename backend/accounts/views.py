@@ -322,6 +322,11 @@ def google_login(request):
     request.session["google_oauth_state"] = state
     request.session["google_oauth_nonce"] = nonce
     request.session["google_oauth_verifier"] = verifier
+    requested_next = request.GET.get("next", "")
+    if requested_next.startswith("/") and not requested_next.startswith("//"):
+        request.session["google_oauth_next"] = requested_next
+    else:
+        request.session["google_oauth_next"] = "/app/"
     params = {
         "client_id": settings.GOOGLE_CLIENT_ID,
         "redirect_uri": settings.GOOGLE_REDIRECT_URI,
@@ -345,6 +350,7 @@ def google_callback(request):
     saved_state = request.session.pop("google_oauth_state", None)
     nonce = request.session.pop("google_oauth_nonce", None)
     verifier = request.session.pop("google_oauth_verifier", None)
+    next_path = request.session.pop("google_oauth_next", "/app/")
     code = request.GET.get("code")
     if not all([state, saved_state, nonce, verifier, code]) or not secrets.compare_digest(state, saved_state):
         request.session.flush()
@@ -396,7 +402,9 @@ def google_callback(request):
             GoogleIdentity.objects.create(user=user, google_sub=google_sub, email=email, profile_complete=False, email_activated=False)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         identity = GoogleIdentity.objects.filter(user=user).first()
-        return HttpResponseRedirect("/app/" if not identity or identity.profile_complete else "/?auth=google_profile")
+        if not identity or identity.profile_complete:
+            return HttpResponseRedirect(next_path)
+        return HttpResponseRedirect("/?" + urlencode({"auth": "google_profile", "next": next_path}))
     except (requests.RequestException, GoogleAuthError, ValueError, KeyError, TypeError):
         request.session.flush()
         return _frontend_redirect("google_error")
