@@ -50,7 +50,7 @@ class DeveloperAccount(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name="developer_account",
     )
-    username = models.CharField(max_length=32, unique=True)
+    username = models.CharField(max_length=32, db_index=True)
     password = models.CharField(max_length=128)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
