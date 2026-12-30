@@ -387,3 +387,167 @@ def bot_draw_raffle(request, channel_id, message_id):
         return _error("raffle_not_found_or_not_owned", 404)
     request.user = bot.bot_user
     return _do_draw(request, message)
+
+
+# FUSE Developer Hub: separate developer credentials and dashboard APIs.
+from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+from django.views.decorators.csrf import ensure_csrf_cookie
+from .models import DeveloperAccount
+
+
+def _developer_account(request):
+    account_id = request.session.get("fuse_developer_account_id")
+    if not account_id:
+        return None
+    return DeveloperAccount.objects.select_related("fuse_user").filter(
+        pk=account_id, is_active=True, fuse_user__is_active=True
+    ).first()
+
+
+def _developer_required(view):
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        account = _developer_account(request)
+        if not account:
+            return JsonResponse({"ok": False, "error": "developer_auth_required"}, status=401)
+        request.developer_account = account
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+@ensure_csrf_cookie
+def developer_dashboard(request):
+    from django.shortcuts import render
+    return render(request, "developer_dashboard.html")
+
+
+@login_required(login_url="/")
+@require_POST
+def developer_register(request):
+    data = _body(request)
+    if data is None:
+        return _error("invalid_request")
+    username = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
+    if not 3 <= len(username) <= 32 or not username.replace("_", "").replace("-", "").isalnum():
+        return _error("invalid_developer_username")
+    if DeveloperAccount.objects.filter(username__iexact=username).exists():
+        return _error("developer_username_taken", 409)
+    if DeveloperAccount.objects.filter(fuse_user=request.user).exists():
+        return _error("developer_account_exists", 409)
+    try:
+        validate_password(password, user=request.user)
+    except ValidationError:
+        return _error("weak_password")
+    account = DeveloperAccount.objects.create(
+        fuse_user=request.user, username=username, password=make_password(password)
+    )
+    request.session.cycle_key()
+    request.session["fuse_developer_account_id"] = account.pk
+    return JsonResponse({"ok": True, "developer": {"username": account.username}}, status=201)
+
+
+@require_POST
+def developer_login(request):
+    data = _body(request)
+    if data is None:
+        return _error("invalid_request")
+    username = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
+    account = DeveloperAccount.objects.select_related("fuse_user").filter(
+        username__iexact=username, is_active=True, fuse_user__is_active=True
+    ).first()
+    if not account or not check_password(password, account.password):
+        return _error("invalid_credentials", 401)
+    account.last_login = timezone.now()
+    account.save(update_fields=["last_login"])
+    request.session.cycle_key()
+    request.session["fuse_developer_account_id"] = account.pk
+    return JsonResponse({"ok": True, "developer": {"username": account.username}})
+
+
+@require_POST
+def developer_logout(request):
+    request.session.pop("fuse_developer_account_id", None)
+    request.session.cycle_key()
+    return JsonResponse({"ok": True})
+
+
+@require_GET
+def developer_me(request):
+    account = _developer_account(request)
+    if not account:
+        return JsonResponse({"ok": True, "authenticated": False})
+    return JsonResponse({"ok": True, "authenticated": True, "developer": {
+        "username": account.username,
+        "fuse_username": account.fuse_user.get_username(),
+        "created_at": account.created_at.isoformat(),
+    }})
+
+
+@_developer_required
+@require_GET
+def developer_bots(request):
+    bots = Bot.objects.filter(owner=request.developer_account.fuse_user).prefetch_related("installations").order_by("-created_at")
+    return JsonResponse({"ok": True, "bots": [{
+        "id": bot.pk, "name": bot.name, "username": bot.bot_user.get_username(),
+        "active": bot.is_active, "servers": [item.server_id for item in bot.installations.all()],
+        "created_at": bot.created_at.isoformat(), "token_prefix": bot.token_prefix,
+    } for bot in bots]})
+
+
+@_developer_required
+@require_POST
+def developer_bot_create(request):
+    data = _body(request)
+    if data is None:
+        return _error("invalid_request")
+    name = str(data.get("name", "")).strip()
+    if not name or len(name) > 40:
+        return _error("invalid_bot_name")
+    token = _new_token()
+    User = get_user_model()
+    with transaction.atomic():
+        bot_user = User.objects.create_user(username="fusebot_" + secrets.token_hex(8))
+        bot_user.set_unusable_password()
+        bot_user.save(update_fields=["password"])
+        UserSettings.objects.create(user=bot_user, display_name=name)
+        bot = Bot.objects.create(
+            name=name, owner=request.developer_account.fuse_user, bot_user=bot_user,
+            token_hash=_token_hash(token), token_prefix=token[:12],
+        )
+    return JsonResponse({"ok": True, "bot": {"id": bot.pk, "name": bot.name,
+        "username": bot_user.get_username()}, "token": token}, status=201)
+
+
+@_developer_required
+@require_POST
+def developer_bot_regenerate_token(request, bot_id):
+    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user, is_active=True).first()
+    if not bot:
+        return _error("bot_not_found", 404)
+    token = _new_token()
+    bot.token_hash = _token_hash(token)
+    bot.token_prefix = token[:12]
+    bot.save(update_fields=["token_hash", "token_prefix"])
+    return JsonResponse({"ok": True, "token": token})
+
+
+@_developer_required
+@require_POST
+def developer_bot_toggle(request, bot_id):
+    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user).first()
+    if not bot:
+        return _error("bot_not_found", 404)
+    data = _body(request) or {}
+    active = data.get("active")
+    if not isinstance(active, bool):
+        return _error("invalid_request")
+    bot.is_active = active
+    bot.save(update_fields=["is_active"])
+    return JsonResponse({"ok": True, "active": bot.is_active})
