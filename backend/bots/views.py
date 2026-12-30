@@ -1,7 +1,10 @@
+import base64
 import hashlib
 import json
 import re
 import secrets
+
+from django.conf import settings
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -12,7 +15,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from accounts.models import Channel, ChannelMessage, Reaction, Server, ServerMember, UserSettings
-from accounts.views import _attachment_valid, _clean_extra, _do_draw, _member_can_send_channel, _message_dict
+from accounts.views import _attachment_valid, _clean_extra, _do_draw, _image_data_valid, _member_can_send_channel, _message_dict
 from .models import Bot, BotInstallation, BotUpdate
 
 
@@ -34,6 +37,24 @@ def _new_token():
 
 def _token_hash(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _token_cipher():
+    from cryptography.fernet import Fernet
+    key = base64.urlsafe_b64encode(hashlib.sha256(settings.SECRET_KEY.encode("utf-8")).digest())
+    return Fernet(key)
+
+
+def _encrypt_token(token):
+    return _token_cipher().encrypt(token.encode("utf-8")).decode("ascii")
+
+
+def _decrypt_token(value):
+    from cryptography.fernet import InvalidToken
+    try:
+        return _token_cipher().decrypt(value.encode("ascii")).decode("utf-8")
+    except (InvalidToken, ValueError, UnicodeError):
+        return None
 
 
 def _authenticated_bot(request):
@@ -71,12 +92,12 @@ def bot_create(request):
     token = _new_token()
     User = get_user_model()
     with transaction.atomic():
-        bot_user = User.objects.create_user(username="fusebot_" + secrets.token_hex(8))
+        bot_user = User.objects.create_user(username="fuse_" + secrets.token_hex(7) + "bot")
         bot_user.set_unusable_password()
         bot_user.save(update_fields=["password"])
         UserSettings.objects.create(user=bot_user, display_name=name)
         bot = Bot.objects.create(name=name, owner=request.user, bot_user=bot_user,
-                                 token_hash=_token_hash(token), token_prefix=token[:12])
+                                 token_hash=_token_hash(token), token_prefix=token[:12], token_encrypted=_encrypt_token(token))
     return JsonResponse({"ok": True, "bot": {"id": bot.pk, "name": bot.name, "username": bot_user.get_username()},
                          "token": token}, status=201)
 
@@ -90,7 +111,8 @@ def bot_regenerate_token(request, bot_id):
     token = _new_token()
     bot.token_hash = _token_hash(token)
     bot.token_prefix = token[:12]
-    bot.save(update_fields=["token_hash", "token_prefix"])
+    bot.token_encrypted = _encrypt_token(token)
+    bot.save(update_fields=["token_hash", "token_prefix", "token_encrypted"])
     return JsonResponse({"ok": True, "token": token})
 
 
@@ -533,7 +555,7 @@ def developer_bot_create(request):
     avatar_data = str(data.get("avatar_data", "") or "")
     if not name or len(name) > 40:
         return _error("invalid_bot_name")
-    if not re.fullmatch(r"[A-Za-z0-9_]{4,24}", username):
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,21}bot", username, re.IGNORECASE):
         return _error("invalid_bot_username")
     User = get_user_model()
     if User.objects.filter(username__iexact=username).exists():
@@ -548,7 +570,7 @@ def developer_bot_create(request):
         UserSettings.objects.create(user=bot_user, display_name=name, avatar_data=avatar_data)
         bot = Bot.objects.create(
             name=name, owner=request.developer_account.fuse_user, bot_user=bot_user,
-            token_hash=_token_hash(token), token_prefix=token[:12],
+            token_hash=_token_hash(token), token_prefix=token[:12], token_encrypted=_encrypt_token(token),
         )
     return JsonResponse({"ok": True, "bot": {"id": bot.pk, "name": bot.name,
         "username": bot_user.get_username(), "avatar_data": avatar_data}, "token": token}, status=201)
@@ -563,7 +585,8 @@ def developer_bot_regenerate_token(request, bot_id):
     token = _new_token()
     bot.token_hash = _token_hash(token)
     bot.token_prefix = token[:12]
-    bot.save(update_fields=["token_hash", "token_prefix"])
+    bot.token_encrypted = _encrypt_token(token)
+    bot.save(update_fields=["token_hash", "token_prefix", "token_encrypted"])
     return JsonResponse({"ok": True, "token": token})
 
 
@@ -580,3 +603,57 @@ def developer_bot_toggle(request, bot_id):
     bot.is_active = active
     bot.save(update_fields=["is_active"])
     return JsonResponse({"ok": True, "active": bot.is_active})
+
+
+@_developer_required
+@require_http_methods(["GET", "PATCH"])
+def developer_bot_detail(request, bot_id):
+    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user).select_related("bot_user").first()
+    if not bot:
+        return _error("bot_not_found", 404)
+    profile, _ = UserSettings.objects.get_or_create(user=bot.bot_user)
+    if request.method == "GET":
+        return JsonResponse({"ok": True, "bot": {
+            "id": bot.pk, "name": bot.name, "username": bot.bot_user.get_username(),
+            "bio": profile.bio, "avatar_data": profile.avatar_data,
+            "active": bot.is_active, "token_available": bool(bot.token_encrypted),
+            "token_prefix": bot.token_prefix,
+            "servers": [item.server_id for item in bot.installations.all()],
+            "created_at": bot.created_at.isoformat(),
+        }})
+    data = _body(request)
+    if data is None:
+        return _error("invalid_request")
+    if "name" in data:
+        name = str(data["name"]).strip()
+        if not name or len(name) > 40:
+            return _error("invalid_bot_name")
+        bot.name = name
+        profile.display_name = name
+    if "bio" in data:
+        profile.bio = str(data["bio"] or "").strip()[:180]
+    if "avatar_data" in data:
+        avatar = str(data["avatar_data"] or "")
+        if avatar and not _image_data_valid(avatar, 400000):
+            return _error("invalid_bot_avatar")
+        profile.avatar_data = avatar
+    bot.save(update_fields=["name"])
+    profile.save(update_fields=["display_name", "bio", "avatar_data"])
+    return JsonResponse({"ok": True, "bot": {
+        "id": bot.pk, "name": bot.name, "username": bot.bot_user.get_username(),
+        "bio": profile.bio, "avatar_data": profile.avatar_data,
+    }})
+
+
+@_developer_required
+@require_POST
+def developer_bot_current_token(request, bot_id):
+    bot = Bot.objects.filter(pk=bot_id, owner=request.developer_account.fuse_user, is_active=True).first()
+    if not bot:
+        return _error("bot_not_found", 404)
+    if not bot.token_encrypted:
+        return _error("token_unavailable_rotate_required", 409)
+    token = _decrypt_token(bot.token_encrypted)
+    if not token:
+        return _error("token_unavailable_rotate_required", 409)
+    return JsonResponse({"ok": True, "token": token})
