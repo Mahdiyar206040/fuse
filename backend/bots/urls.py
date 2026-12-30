@@ -5,6 +5,15 @@ from . import dm, views
 
 urlpatterns = [
     path("developers/", ensure_csrf_cookie(TemplateView.as_view(template_name="developers.html")), name="developers_portal"),
+    path("developers/dashboard/", views.developer_dashboard, name="developer_dashboard"),
+    path("api/developer/register/", views.developer_register, name="developer_register"),
+    path("api/developer/login/", views.developer_login, name="developer_login"),
+    path("api/developer/logout/", views.developer_logout, name="developer_logout"),
+    path("api/developer/me/", views.developer_me, name="developer_me"),
+    path("api/developer/bots/", views.developer_bots, name="developer_bots"),
+    path("api/developer/bots/create/", views.developer_bot_create, name="developer_bot_create"),
+    path("api/developer/bots/<int:bot_id>/token/", views.developer_bot_regenerate_token, name="developer_bot_regenerate_token"),
+    path("api/developer/bots/<int:bot_id>/status/", views.developer_bot_toggle, name="developer_bot_toggle"),
     path("api/bots/", views.bot_list, name="bot_list"),
     path("api/bots/create/", views.bot_create, name="bot_create"),
     path("api/bots/<int:bot_id>/token/", views.bot_regenerate_token, name="bot_regenerate_token"),
