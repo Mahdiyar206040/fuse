@@ -114,8 +114,8 @@ function updateDirectChatHeader(){
  if(!state.conversation){header.hidden=true;return}
  const item=(state.conversations||[]).find(c=>String(c.id)===String(state.conversation));
  const isGroup=state.conversationKind==="group"||item?.kind==="group";
- const peer=isGroup?null:(item?.members||[]).find(member=>String(member.id)!==String(state.me?.id))||(item?.members||[])[0]||null;
- const title=isGroup?(item?.title||$("#conversationHeadingTitle").textContent):(peer?.display_name||peer?.username||$("#conversationHeadingTitle").textContent);
+ const peer=isGroup?null:(item?.members||[])[0]||null;
+ const title=isGroup?(item?.title||$("#conversationHeadingTitle").textContent):(peer?.display_name||peer?.username||item?.title||$("#conversationHeadingTitle").textContent);
  const avatar=$("#directHeaderAvatar");
  avatar.innerHTML=peer?.avatar_data?'<img src="'+peer.avatar_data+'" alt="">':escapeHTML((title||"?").trim().slice(0,1).toUpperCase());
  avatar.classList.toggle("is-group",isGroup);
@@ -127,7 +127,7 @@ function updateDirectChatHeader(){
  $("#directHeaderProfileAction").hidden=isGroup||!peer;
  $("#directHeaderProfile").onclick=()=>{if(peer)openUserProfile(peer.id)};
  $("#directHeaderProfileAction").onclick=()=>{if(peer)openUserProfile(peer.id)};
- header.hidden=false;
+ header.hidden=false;header.setAttribute("aria-label",isGroup?"اطلاعات گروه":"اطلاعات مخاطب");
 }
 
 async function openConversation(id,title,kind){
