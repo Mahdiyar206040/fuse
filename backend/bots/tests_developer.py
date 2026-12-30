@@ -20,10 +20,9 @@ class DeveloperAccountTests(TestCase):
     def post_json(self, client, path, payload):
         return client.post(path, data=json.dumps(payload), content_type="application/json")
 
-    def activate(self, client=None, username="dev_owner"):
+    def activate(self, client=None, username=None):
         client = client or self.client
         return self.post_json(client, "/api/developer/register/", {
-            "username": username,
             "terms_accepted": True,
             "terms_version": "1.0",
         })
@@ -37,7 +36,7 @@ class DeveloperAccountTests(TestCase):
     def test_activation_requires_explicit_terms_acceptance(self):
         self.client.force_login(self.fuse_user)
         response = self.post_json(self.client, "/api/developer/register/", {
-            "username": "dev_owner", "terms_accepted": False, "terms_version": "1.0",
+            "terms_accepted": False, "terms_version": "1.0",
         })
         self.assertEqual(response.status_code, 400)
         self.assertFalse(DeveloperAccount.objects.exists())
@@ -47,7 +46,7 @@ class DeveloperAccountTests(TestCase):
         response = self.activate()
         self.assertEqual(response.status_code, 201)
         account = DeveloperAccount.objects.get(fuse_user=self.fuse_user)
-        self.assertEqual(account.username, "dev_owner")
+        self.assertEqual(account.username, self.fuse_user.get_username())
         self.assertTrue(account.terms_accepted_at)
         self.assertEqual(account.terms_version, "1.0")
         self.assertTrue(account.password.startswith("!"))
@@ -60,10 +59,11 @@ class DeveloperAccountTests(TestCase):
         )
         self.client.force_login(self.fuse_user)
         before_id = account.pk
-        response = self.activate(username="توسعه‌دهنده")
+        response = self.activate()
         self.assertEqual(response.status_code, 200)
         account.refresh_from_db()
         self.assertEqual(account.pk, before_id)
+        self.assertEqual(account.username, self.fuse_user.get_username())
         self.assertTrue(account.terms_accepted_at)
         self.assertTrue(account.password.startswith("!"))
 
@@ -82,7 +82,7 @@ class DeveloperAccountTests(TestCase):
     def test_developer_session_can_create_and_manage_its_bots(self):
         self.client.force_login(self.fuse_user)
         self.activate()
-        created = self.post_json(self.client, "/api/developer/bots/create/", {"name": "Dashboard bot"})
+        created = self.post_json(self.client, "/api/developer/bots/create/", {"name": "Dashboard bot", "username": "dashboard_bot"})
         self.assertEqual(created.status_code, 201)
         payload = created.json()
         bot = Bot.objects.get(pk=payload["bot"]["id"])
