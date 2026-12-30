@@ -82,20 +82,38 @@ class DeveloperAccountTests(TestCase):
     def test_developer_session_can_create_and_manage_its_bots(self):
         self.client.force_login(self.fuse_user)
         self.activate()
-        created = self.post_json(self.client, "/api/developer/bots/create/", {"name": "Dashboard bot", "username": "dashboard_bot"})
+        created = self.post_json(self.client, "/api/developer/bots/create/", {"name": "Dashboard bot", "username": "dashboardbot"})
         self.assertEqual(created.status_code, 201)
         payload = created.json()
         bot = Bot.objects.get(pk=payload["bot"]["id"])
         self.assertEqual(bot.owner, self.fuse_user)
-        self.assertEqual(bot.bot_user.get_username(), "dashboard_bot")
+        self.assertEqual(bot.bot_user.get_username(), "dashboardbot")
         self.assertNotEqual(bot.token_hash, payload["token"])
         self.assertTrue(payload["token"].startswith("fuse_"))
         listed = self.client.get("/api/developer/bots/").json()["bots"]
         self.assertEqual(listed[0]["username"], "dashboard_bot")
 
+        current = self.post_json(self.client, f"/api/developer/bots/{bot.pk}/token/current/", {})
+        self.assertEqual(current.status_code, 200)
+        self.assertEqual(current.json()["token"], payload["token"])
+        details = self.client.get(f"/api/developer/bots/{bot.pk}/").json()["bot"]
+        self.assertTrue(details["token_available"])
+        updated = self.client.patch(f"/api/developer/bots/{bot.pk}/", data=json.dumps({
+            "name": "Renamed bot", "bio": "Bot profile bio",
+        }), content_type="application/json")
+        self.assertEqual(updated.status_code, 200)
+        bot.refresh_from_db()
+        self.assertEqual(bot.name, "Renamed bot")
+        self.assertEqual(bot.bot_user.fuse_settings.bio, "Bot profile bio")
+        invalid_username = self.post_json(self.client, "/api/developer/bots/create/", {
+            "name": "Invalid suffix", "username": "no_suffix",
+        })
+        self.assertEqual(invalid_username.status_code, 400)
         regenerated = self.post_json(self.client, f"/api/developer/bots/{bot.pk}/token/", {})
         self.assertEqual(regenerated.status_code, 200)
         self.assertNotEqual(regenerated.json()["token"], payload["token"])
+        current_after_rotation = self.post_json(self.client, f"/api/developer/bots/{bot.pk}/token/current/", {})
+        self.assertEqual(current_after_rotation.json()["token"], regenerated.json()["token"])
 
         disabled = self.post_json(self.client, f"/api/developer/bots/{bot.pk}/status/", {"active": False})
         self.assertEqual(disabled.status_code, 200)
