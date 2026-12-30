@@ -45,7 +45,7 @@ class BotUpdate(models.Model):
 
 
 class DeveloperAccount(models.Model):
-    """Independent developer identity linked to a verified FUSE user."""
+    """Optional developer profile attached to a single FUSE identity."""
     fuse_user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name="developer_account",
