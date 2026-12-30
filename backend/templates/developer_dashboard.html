@@ -1,0 +1,33 @@
+{% load static %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b16"><title>Developer Console · FUSE</title>
+<link rel="icon" type="image/png" href="{% static 'assets/fuse-developer-mark.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'site/developer-dashboard.css' %}?v=20261230dash1">
+</head>
+<body>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<header class="bar"><a class="brand" href="/developers/"><img src="{% static 'assets/fuse-developer-mark.png' %}" alt=""><span>FUSE <small>DEVELOPER CONSOLE</small></span></a><div class="bar-right"><a href="/developers/">مستندات توسعه‌دهندگان ↗</a><a href="/">بازگشت به FUSE</a></div></header>
+<main class="shell">
+<section id="authView" class="auth-wrap">
+<div class="auth-intro"><span class="eyebrow"><i></i> FUSE DEVELOPER PROGRAM</span><h1>جایی برای ساختن<br><em>چیزهای بزرگ.</em></h1><p>ربات‌هایت را بساز، توکن‌ها را مدیریت کن و تجربه‌های تازه‌ای روی FUSE توسعه بده.</p><div class="auth-perks"><span>◈ مدیریت امن توکن</span><span>⌘ ابزارهای توسعه</span><span>↗ API و SDK رسمی</span></div></div>
+<div class="auth-card">
+<div class="auth-tabs"><button class="tab active" data-tab="login">ورود توسعه‌دهنده</button><button class="tab" data-tab="register">ساخت حساب</button></div>
+<form id="loginForm" class="auth-form"><label>نام کاربری توسعه‌دهنده</label><input name="username" autocomplete="username" placeholder="developer_name" required><label>رمز عبور</label><input name="password" type="password" autocomplete="current-password" placeholder="رمز عبور حساب توسعه‌دهنده" required><button class="primary" type="submit">ورود به داشبورد <span>↗</span></button><p class="form-note" id="loginMessage"></p></form>
+<form id="registerForm" class="auth-form hidden"><div class="fuse-required"><b>یک حساب FUSE لازم است</b><span>برای ساخت حساب توسعه‌دهنده، ابتدا باید وارد حساب FUSE خودت شده باشی. اطلاعات ورود توسعه‌دهنده جداگانه خواهد بود.</span><a href="/auth/">ورود یا ساخت حساب FUSE ↗</a></div><label>نام کاربری توسعه‌دهنده</label><input name="username" autocomplete="username" minlength="3" maxlength="32" placeholder="نام کاربری مستقل" required><label>رمز عبور جدید</label><input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ کاراکتر" required><button class="primary" type="submit">ساخت حساب Developer <span>↗</span></button><p class="form-note" id="registerMessage"></p></form>
+</div>
+</section>
+<section id="dashboardView" class="dashboard hidden">
+<div class="welcome"><div><span class="eyebrow"><i></i> WORKSPACE / DEVELOPER</span><h1>سلام، <em id="developerName">Developer</em></h1><p>مرکز کنترل ربات‌ها و دسترسی‌های توسعه‌دهنده‌ات.</p></div><button id="logoutBtn" class="outline">خروج از حساب <span>↗</span></button></div>
+<div class="stats"><article><span>ربات‌های ثبت‌شده</span><strong id="totalBots">۰</strong><small>تمام اپلیکیشن‌های تو</small></article><article><span>ربات‌های فعال</span><strong id="activeBots">۰</strong><small>قابل استفاده از طریق API</small></article><article><span>سرورهای متصل</span><strong id="totalServers">۰</strong><small>مجموع نصب‌ها</small></article></div>
+<div class="section-head"><div><span class="eyebrow">YOUR APPLICATIONS / 01</span><h2>مدیریت ربات‌ها</h2><p>ربات جدید بساز یا تنظیمات ربات‌های قبلی را مدیریت کن.</p></div><button id="createBotBtn" class="primary compact">＋ ساخت ربات جدید</button></div>
+<div id="botsGrid" class="bots-grid"><div class="loading">در حال دریافت ربات‌ها…</div></div>
+<div class="bottom-grid"><article class="info-card"><span class="info-icon">⌘</span><h3>مستندات و SDKها</h3><p>با Python و سایر زبان‌های پشتیبانی‌شده به FUSE متصل شو.</p><a href="/developers/#wiki">مطالعه مستندات ↗</a></article><article class="info-card"><span class="info-icon">◇</span><h3>امنیت توکن‌ها</h3><p>توکن کامل فقط هنگام ساخت یا بازنشانی نمایش داده می‌شود. آن را محرمانه نگه دار.</p><a href="/developers/#token">راهنمای امنیت ↗</a></article></div>
+</section>
+</main>
+<div id="tokenModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tokenTitle"><div class="modal-card"><button id="closeModal" class="close" aria-label="بستن">×</button><span class="modal-mark">◇</span><span class="eyebrow">SECRET CREDENTIAL</span><h2 id="tokenTitle">توکن رباتت آماده است</h2><p>این توکن فقط همین یک‌بار نمایش داده می‌شود. آن را در اختیار دیگران قرار نده و داخل کد عمومی قرار نده.</p><div class="token-box"><code id="tokenValue"></code><button id="copyToken" class="copy">کپی</button></div><div id="copyState" class="copy-state"></div><button id="doneToken" class="primary full">متوجه شدم</button></div></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="{% static 'site/developer-dashboard.js' %}?v=20261230dash1" defer></script>
+</body></html>
