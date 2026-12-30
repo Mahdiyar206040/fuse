@@ -446,30 +446,29 @@ def developer_register(request):
     data = _body(request)
     if data is None:
         return _error("invalid_request")
-    username = str(data.get("username", "")).strip()
     if data.get("terms_accepted") is not True:
         return _error("developer_terms_required", 400)
     if data.get("terms_version") != DEVELOPER_TERMS_VERSION:
         return _error("developer_terms_outdated", 409)
 
+    # Developer identity is the FUSE identity: there is no separate handle.
+    username = request.user.get_username()
     account = DeveloperAccount.objects.filter(fuse_user=request.user).first()
+    collision = DeveloperAccount.objects.filter(username__iexact=username).exclude(
+        pk=account.pk if account else None
+    ).exists()
+    if collision:
+        return _error("developer_identity_conflict", 409)
     if account:
         if not account.is_active:
             return _error("developer_account_disabled", 403)
-        # Existing public handles are preserved exactly, including legacy non-ASCII handles.
-        if account.username != username:
-            return _error("developer_username_locked", 409)
+        account.username = username
         account.terms_version = DEVELOPER_TERMS_VERSION
         account.terms_accepted_at = timezone.now()
-        # Invalidate any legacy standalone developer password; FUSE is the only identity.
         account.password = make_password(None)
-        account.save(update_fields=["terms_version", "terms_accepted_at", "password"])
-        return JsonResponse({"ok": True, "created": False, "developer": {"username": account.username}})
+        account.save(update_fields=["username", "terms_version", "terms_accepted_at", "password"])
+        return JsonResponse({"ok": True, "created": False, "developer": {"username": username}})
 
-    if not 3 <= len(username) <= 32 or not username.isascii() or not username.replace("_", "").replace("-", "").isalnum():
-        return _error("invalid_developer_username")
-    if DeveloperAccount.objects.filter(username__iexact=username).exists():
-        return _error("developer_username_taken", 409)
     account = DeveloperAccount.objects.create(
         fuse_user=request.user,
         username=username,
@@ -477,7 +476,7 @@ def developer_register(request):
         terms_version=DEVELOPER_TERMS_VERSION,
         terms_accepted_at=timezone.now(),
     )
-    return JsonResponse({"ok": True, "created": True, "developer": {"username": account.username}}, status=201)
+    return JsonResponse({"ok": True, "created": True, "developer": {"username": username}}, status=201)
 
 
 @require_POST
@@ -518,9 +517,10 @@ def developer_me(request):
 @_developer_required
 @require_GET
 def developer_bots(request):
-    bots = Bot.objects.filter(owner=request.developer_account.fuse_user).prefetch_related("installations").order_by("-created_at")
+    bots = Bot.objects.filter(owner=request.developer_account.fuse_user).select_related("bot_user__fuse_settings").prefetch_related("installations").order_by("-created_at")
     return JsonResponse({"ok": True, "bots": [{
         "id": bot.pk, "name": bot.name, "username": bot.bot_user.get_username(),
+        "avatar_data": getattr(getattr(bot.bot_user, "fuse_settings", None), "avatar_data", ""),
         "active": bot.is_active, "servers": [item.server_id for item in bot.installations.all()],
         "created_at": bot.created_at.isoformat(), "token_prefix": bot.token_prefix,
     } for bot in bots]})
@@ -533,21 +533,29 @@ def developer_bot_create(request):
     if data is None:
         return _error("invalid_request")
     name = str(data.get("name", "")).strip()
+    username = str(data.get("username", "")).strip()
+    avatar_data = str(data.get("avatar_data", "") or "")
     if not name or len(name) > 40:
         return _error("invalid_bot_name")
-    token = _new_token()
+    if not re.fullmatch(r"[A-Za-z0-9_]{4,24}", username):
+        return _error("invalid_bot_username")
     User = get_user_model()
+    if User.objects.filter(username__iexact=username).exists():
+        return _error("bot_username_taken", 409)
+    if avatar_data and (len(avatar_data) > 1_500_000 or not re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+", avatar_data)):
+        return _error("invalid_bot_avatar")
+    token = _new_token()
     with transaction.atomic():
-        bot_user = User.objects.create_user(username="fusebot_" + secrets.token_hex(8))
+        bot_user = User.objects.create_user(username=username)
         bot_user.set_unusable_password()
         bot_user.save(update_fields=["password"])
-        UserSettings.objects.create(user=bot_user, display_name=name)
+        UserSettings.objects.create(user=bot_user, display_name=name, avatar_data=avatar_data)
         bot = Bot.objects.create(
             name=name, owner=request.developer_account.fuse_user, bot_user=bot_user,
             token_hash=_token_hash(token), token_prefix=token[:12],
         )
     return JsonResponse({"ok": True, "bot": {"id": bot.pk, "name": bot.name,
-        "username": bot_user.get_username()}, "token": token}, status=201)
+        "username": bot_user.get_username(), "avatar_data": avatar_data}, "token": token}, status=201)
 
 
 @_developer_required
