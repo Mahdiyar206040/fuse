@@ -268,7 +268,7 @@ function drawMessages(items,opts={}){
   const bubble=document.createElement("div");bubble.className="message-bubble";
   const meta=document.createElement("div");meta.className="message-meta";
   const name=document.createElement("button");name.className="message-author profile-trigger";name.type="button";
-  name.textContent=m.is_mine?"تو":(m.sender.display_name||m.sender.username);
+  name.innerHTML=escapeHTML(m.is_mine?"تو":(m.sender.display_name||m.sender.username))+(m.sender.is_bot?' <span class="bot-tag">BOT</span>':"");
   name.addEventListener("click",()=>openUserProfile(m.sender.id));
   const member=authorMeta(m);
   if(member&&member.role_color&&!m.is_mine){name.style.color=member.role_color}
