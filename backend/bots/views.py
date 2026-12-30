@@ -447,7 +447,7 @@ def developer_register(request):
     if data is None:
         return _error("invalid_request")
     username = str(data.get("username", "")).strip()
-    if not 3 <= len(username) <= 32 or not username.replace("_", "").replace("-", "").isalnum():
+    if not 3 <= len(username) <= 32 or not username.isascii() or not username.replace("_", "").replace("-", "").isalnum():
         return _error("invalid_developer_username")
     if data.get("terms_accepted") is not True:
         return _error("developer_terms_required", 400)
