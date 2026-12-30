@@ -5,42 +5,33 @@
 <meta name="theme-color" content="#090b16"><meta name="description" content="مدیریت یکپارچه ربات‌ها و ابزارهای توسعه FUSE."><title>Developer Console · FUSE</title>
 <link rel="icon" type="image/png" href="{% static 'assets/fuse-developer-mark.png' %}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'site/developer-dashboard.css' %}?v=20261230identity2">
+<link rel="stylesheet" href="{% static 'site/developer-dashboard.css' %}?v=20261230console3">
 </head>
 <body>
 <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
 <header class="bar"><a class="brand" href="/developers/"><img src="{% static 'assets/fuse-developer-mark.png' %}" alt=""><span>FUSE <small>DEVELOPER CONSOLE</small></span></a><div class="bar-right"><a href="/developers/">مستندات توسعه‌دهندگان ↗</a><a href="/">بازگشت به FUSE ↗</a></div></header>
 <main class="shell">
-<section id="authView" class="auth-wrap">
-<div class="auth-intro"><span class="eyebrow"><i></i> FUSE DEVELOPER PROGRAM</span><h1>هویتت یکی است؛<br><em>ابزارهایت بیشتر.</em></h1><p>با همان حساب FUSE وارد شو و فضای توسعه‌دهندگی‌ات را فعال کن. دیگر نیازی به نام کاربری و رمز عبور جداگانه نیست.</p><div class="auth-perks"><span>◈ هویت یکپارچه FUSE</span><span>⌘ مدیریت امن ربات‌ها</span><span>↗ API و SDK رسمی</span></div><div class="identity-note"><span class="identity-check">✓</span><div><b>یک حساب، یک نشست امن</b><small>ورود و خروج Developer Hub از حساب اصلی FUSE پیروی می‌کند.</small></div></div></div>
-<div class="auth-card">
-<div id="loginRequired" class="login-required hidden"><span class="auth-symbol">↗</span><span class="eyebrow">FUSE ACCOUNT REQUIRED</span><h2>اول وارد FUSE شو</h2><p>برای فعال‌سازی Developer Profile باید با حساب اصلی FUSE وارد شده باشی. پس از ورود، دوباره به همین صفحه برمی‌گردی.</p><a class="primary full link-button" href="/auth/?next=%2Fdevelopers%2Fdashboard%2F">ورود به حساب FUSE <span>↗</span></a></div>
-<form id="activationForm" class="activation-form hidden">
-<div class="activation-heading"><span class="auth-symbol">&lt;/&gt;</span><span class="eyebrow">ACTIVATE DEVELOPER PROFILE</span><h2>به برنامه توسعه‌دهندگان خوش آمدی.</h2><p>پروفایل توسعه‌دهنده به حساب فعلی FUSE متصل می‌شود؛ اطلاعات ورود جداگانه‌ای ساخته نخواهد شد.</p></div>
-<label class="field-label" for="developerUsername">شناسه عمومی توسعه‌دهنده</label><input id="developerUsername" name="username" autocomplete="off" minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="developer_name" required><small class="field-hint">۳ تا ۳۲ نویسه؛ فقط حروف لاتین، عدد، خط تیره و زیرخط. این شناسه در پنل و اطلاعات توسعه‌دهنده نمایش داده می‌شود.</small>
-<div class="terms-panel"><div class="terms-title"><span>شرایط و ضوابط برنامه توسعه‌دهندگان</span><small>نسخه ۱.۰</small></div><div class="terms-scroll">
-<h3>۱. استفاده مسئولانه از پلتفرم</h3><p>از API و SDKهای FUSE فقط در چارچوب مستندات و قابلیت‌های مجاز استفاده کن. محدودیت درخواست‌ها و دستورالعمل‌های فنی را رعایت کن و از ایجاد اختلال در سرویس یا تجربه دیگران خودداری کن.</p>
-<h3>۲. رفتار و محتوای ربات</h3><p>ارسال هرزنامه، پیام انبوه ناخواسته، کلاهبرداری، آزار کاربران، جعل هویت، فیشینگ، توزیع بدافزار یا هرگونه فعالیت غیرقانونی و آسیب‌زا ممنوع است.</p>
-<h3>۳. حریم خصوصی و داده‌ها</h3><p>فقط داده‌هایی را دریافت یا نگهداری کن که برای عملکرد ربات لازم‌اند. به حریم خصوصی کاربران احترام بگذار، اطلاعات را بدون مجوز در اختیار دیگران قرار نده و امکان حذف داده‌های غیرضروری را فراهم کن.</p>
-<h3>۴. امنیت حساب و توکن</h3><p>توکن ربات محرمانه است. آن را در مخزن عمومی، کد سمت کاربر یا پیام‌های عمومی قرار نده. در صورت افشا، فوراً توکن را بازنشانی کن. مسئولیت حفاظت از دسترسی‌های ساخته‌شده بر عهده صاحب حساب است.</p>
-<h3>۵. ممنوعیت سوءاستفاده فنی</h3><p>تلاش برای دور زدن محدودیت‌ها، دسترسی غیرمجاز، مختل کردن سرویس، استخراج اطلاعات دیگران یا بهره‌برداری از آسیب‌پذیری‌ها بدون مجوز ممنوع است. آسیب‌پذیری‌ها را از مسیرهای رسمی و به‌شکل مسئولانه گزارش کن.</p>
-<h3>۶. مالکیت فکری و حقوق دیگران</h3><p>در ربات‌ها و محتوای منتشرشده، حقوق مالکیت فکری و علائم تجاری دیگران را رعایت کن و تنها از محتوایی استفاده کن که مجوز یا حق استفاده از آن را داری.</p>
-<h3>۷. نظارت و محدودسازی دسترسی</h3><p>در صورت نقض این ضوابط یا ایجاد خطر برای کاربران و سرویس، FUSE می‌تواند دسترسی ربات یا حساب توسعه‌دهنده را محدود یا تعلیق و توکن‌های مرتبط را غیرفعال کند. در صورت تغییر اساسی شرایط، نسخه جدید برای پذیرش نمایش داده می‌شود.</p>
-<h3>۸. مسئولیت توسعه‌دهنده</h3><p>مسئولیت عملکرد، محتوای ربات، امنیت داده‌هایی که پردازش می‌کند و رعایت قوانین قابل‌اعمال بر عهده توسعه‌دهنده است. فعال‌سازی حساب به‌معنای تضمین دسترس‌پذیری دائمی API یا تأیید محتوای ربات نیست.</p>
-</div><label class="terms-check"><input id="acceptTerms" type="checkbox" required><span>شرایط و ضوابط برنامه توسعه‌دهندگان FUSE را مطالعه کرده‌ام و می‌پذیرم.</span></label></div>
-<p id="activationMessage" class="form-note" aria-live="polite"></p><button id="activateBtn" class="primary full" type="submit">پذیرش شرایط و فعال‌سازی <span>↗</span></button><p class="secure-note">با فعال‌سازی، پروفایل توسعه‌دهنده به همین حساب FUSE متصل می‌شود.</p>
-</form>
-</div>
+<section id="authView" class="access-gate hidden">
+ <div class="access-gate-mark">&lt;/&gt;</div><span class="eyebrow">FUSE DEVELOPER CONSOLE</span>
+ <h1 id="gateTitle">کنسول توسعه‌دهندگان</h1>
+ <p id="gateDescription">برای استفاده از ابزارهای توسعه، ابتدا حساب توسعه‌دهنده را از تنظیمات حساب FUSE فعال کن.</p>
+ <a class="primary gate-link" href="/app/">رفتن به تنظیمات حساب FUSE <span>↗</span></a>
 </section>
 <section id="dashboardView" class="dashboard hidden">
-<div class="welcome"><div><span class="eyebrow"><i></i> WORKSPACE / DEVELOPER</span><h1>سلام، <em id="developerName">Developer</em></h1><p>مرکز کنترل ربات‌ها و دسترسی‌های توسعه‌دهنده‌ات.</p></div><a href="/app/" class="outline">بازگشت به پیام‌رسان <span>↗</span></a></div>
+<div class="welcome"><div><span class="eyebrow"><i></i> FUSE DEVELOPER WORKSPACE</span><h1>کنسول <em>توسعه‌دهندگان</em></h1><p>مدیریت هویت ربات‌ها، توکن‌ها و اتصال آن‌ها به اکوسیستم FUSE.</p><div class="welcome-identity"><span class="identity-pulse"></span><span>متصل به حساب FUSE</span><b id="developerName">@Developer</b></div></div><a href="/app/" class="outline">تنظیمات حساب FUSE <span>↗</span></a></div>
 <div class="stats"><article><span>ربات‌های ثبت‌شده</span><strong id="totalBots">۰</strong><small>تمام اپلیکیشن‌های تو</small></article><article><span>ربات‌های فعال</span><strong id="activeBots">۰</strong><small>قابل استفاده از طریق API</small></article><article><span>سرورهای متصل</span><strong id="totalServers">۰</strong><small>مجموع نصب‌ها</small></article></div>
-<div class="section-head"><div><span class="eyebrow">YOUR APPLICATIONS / 01</span><h2>مدیریت ربات‌ها</h2><p>ربات جدید بساز یا تنظیمات ربات‌های قبلی را مدیریت کن.</p></div><button id="createBotBtn" class="primary compact">＋ ساخت ربات جدید</button></div>
+<div class="section-head"><div><span class="eyebrow">BOT APPLICATIONS / 01</span><h2>ربات‌های من</h2><p>هویت، وضعیت اجرا و دسترسی‌های هر ربات را از اینجا کنترل کن.</p></div><button id="createBotBtn" class="primary compact">＋ ساخت ربات جدید</button></div>
 <div id="botsGrid" class="bots-grid"><div class="loading">در حال دریافت ربات‌ها…</div></div>
 <div class="bottom-grid"><article class="info-card"><span class="info-icon">⌘</span><h3>مستندات و SDKها</h3><p>با Python و سایر زبان‌های پشتیبانی‌شده به FUSE متصل شو.</p><a href="/developers/#wiki">مطالعه مستندات ↗</a></article><article class="info-card"><span class="info-icon">◇</span><h3>امنیت توکن‌ها</h3><p>توکن کامل فقط هنگام ساخت یا بازنشانی نمایش داده می‌شود. آن را محرمانه نگه دار.</p><a href="/developers/#token">راهنمای امنیت ↗</a></article></div>
 </section>
 </main>
-<div id="tokenModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tokenTitle"><div class="modal-card"><button id="closeModal" class="close" aria-label="بستن">×</button><span class="modal-mark">◇</span><span class="eyebrow">SECRET CREDENTIAL</span><h2 id="tokenTitle">توکن رباتت آماده است</h2><p>این توکن فقط همین یک‌بار نمایش داده می‌شود. آن را در اختیار دیگران قرار نده و داخل کد عمومی قرار نده.</p><div class="token-box"><code id="tokenValue"></code><button id="copyToken" class="copy">کپی</button></div><div id="copyState" class="copy-state"></div><button id="doneToken" class="primary full">متوجه شدم</button></div></div>
+<div id="createBotModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="createBotTitle"><div class="modal-card create-bot-card"><button id="closeCreateBot" class="close" aria-label="بستن">×</button><span class="eyebrow">NEW BOT APPLICATION</span><h2 id="createBotTitle">ساخت ربات جدید</h2><p>برای رباتت یک هویت مستقل بساز. نام کاربری باید یکتا باشد و بعداً قابل تغییر نیست.</p><form id="createBotForm" class="create-bot-form">
+ <div class="bot-avatar-editor"><div id="newBotAvatarPreview" class="new-bot-avatar-preview">B</div><div><b>تصویر ربات</b><small>PNG، JPG یا WEBP · اختیاری</small><label class="avatar-upload-button" for="newBotAvatar">انتخاب تصویر</label><input id="newBotAvatar" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div>
+ <label>نام نمایشی ربات<input id="newBotName" maxlength="40" placeholder="مثلاً FUSE Assistant" required></label>
+ <label>نام کاربری ربات<div class="username-input-wrap"><span>@</span><input id="newBotUsername" minlength="4" maxlength="24" pattern="[A-Za-z0-9_]{4,24}" placeholder="fuse_assistant" required></div><small>۴ تا ۲۴ نویسه؛ حروف لاتین، عدد و زیرخط.</small></label>
+ <p id="createBotError" class="form-note" aria-live="polite"></p>
+ <div class="modal-actions"><button type="button" class="outline" id="cancelCreateBot">انصراف</button><button type="submit" class="primary" id="submitCreateBot">ساخت ربات و دریافت توکن</button></div>
+ </form></div></div><div id="tokenModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tokenTitle"><div class="modal-card"><button id="closeModal" class="close" aria-label="بستن">×</button><span class="modal-mark">◇</span><span class="eyebrow">SECRET CREDENTIAL</span><h2 id="tokenTitle">توکن رباتت آماده است</h2><p>این توکن فقط همین یک‌بار نمایش داده می‌شود. آن را در اختیار دیگران قرار نده و داخل کد عمومی قرار نده.</p><div class="token-box"><code id="tokenValue"></code><button id="copyToken" class="copy">کپی</button></div><div id="copyState" class="copy-state"></div><button id="doneToken" class="primary full">متوجه شدم</button></div></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="{% static 'site/developer-dashboard.js' %}?v=20261230identity2" defer></script>
 </body></html>
