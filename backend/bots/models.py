@@ -8,6 +8,7 @@ class Bot(models.Model):
     bot_user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="fuse_bot_profile")
     token_hash = models.CharField(max_length=64, unique=True)
     token_prefix = models.CharField(max_length=12, db_index=True)
+    token_encrypted = models.CharField(max_length=255, blank=True, default="")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
