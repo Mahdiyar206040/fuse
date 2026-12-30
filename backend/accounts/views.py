@@ -462,11 +462,15 @@ def _image_data_valid(value, max_length):
 
 def _public_user_payload(user):
     profile, _ = UserSettings.objects.get_or_create(user=user)
+    from bots.models import Bot
+    bot_profile = Bot.objects.filter(bot_user=user).only("name").first()
     return {
         "id": user.pk, "username": user.get_username(),
         "display_name": profile.display_name, "bio": profile.bio,
         "status_text": profile.status_text, "avatar_data": profile.avatar_data,
         "banner_data": profile.banner_data,
+        "is_bot": bot_profile is not None,
+        "bot_name": bot_profile.name if bot_profile else "",
     }
 
 
