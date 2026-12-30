@@ -132,7 +132,7 @@ function updateDirectChatHeader(){
 
 async function openConversation(id,title,kind){
  $("#chat").classList.remove("stage-layout");
- kind=kind||state.conversationKind||"direct";state.conversationKind=kind;
+ kind=kind||state.conversationKind||"direct";state.conversation=id;state.conversationKind=kind;
  stopPresence();clearInlineEdit();resetReply();resetAttachment();$("#chat").classList.remove("server-selected");$(".app-shell").classList.remove("server-mode");$("#serverSidebar").hidden=true;$("#serverWelcome").hidden=true;$("#stageRoom").hidden=true;$$("#serverRail .server-rail-item").forEach(button=>button.classList.remove("active"));
  $("#newChat").hidden=false;$("#newChannel").hidden=true;$("#joinServer").hidden=false;setView("messages");$("#emptyChat").hidden=true;$("#composerWrap").hidden=false;
  $("#conversationHeadingTitle").textContent=title;
