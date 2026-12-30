@@ -1541,26 +1541,6 @@ $("#search").addEventListener("input",e=>{const q=e.target.value.trim().toLocale
 $("#fuseHome").addEventListener("click",()=>{clearInlineEdit();$("#chat").classList.remove("server-selected");state.activeServer=null;state.channel=null;state.conversation=null;$("#newChat").hidden=false;$("#newChannel").hidden=true;$("#joinServer").hidden=false;renderEmpty();setView("home")});
 $("#railAddServer").addEventListener("click",createServer);$("#homeCreateServer").addEventListener("click",createServer);
 $$("[data-settings-tab]").forEach(tab=>tab.addEventListener("click",()=>{$$("[data-settings-tab]").forEach(x=>x.classList.toggle("active",x===tab));$$("[data-settings-section]").forEach(section=>section.hidden=section.dataset.settingsSection!==tab.dataset.settingsTab);if(tab.dataset.settingsTab==="wallet")loadWallet();if(tab.dataset.settingsTab==="developer")loadDeveloperAccountState()}));
-/* ---------- FUSE Developer Account ---------- */
-async function loadDeveloperAccountState(){
- const stateEl=$("#developerAccountState");if(!stateEl)return;
- stateEl.textContent="در حال بررسی وضعیت حساب توسعه‌دهنده…";
- try{const me=await api("/api/developer/me/");
-  if(me.authenticated){stateEl.textContent="حساب توسعه‌دهنده فعال است: "+me.developer.username;$("#createDeveloperAccount").textContent="ورود به پنل توسعه‌دهنده ↗";$("#createDeveloperAccount").dataset.existing="1";}
-  else{stateEl.textContent="برای ساخت حساب، نام کاربری و رمز مستقل انتخاب کن.";$("#createDeveloperAccount").textContent="ساخت حساب و ورود به پنل ↗";delete $("#createDeveloperAccount").dataset.existing;}
- }catch(error){stateEl.textContent="وضعیت حساب توسعه‌دهنده دریافت نشد."}
-}
-$("#createDeveloperAccount")?.addEventListener("click",async()=>{
- const button=$("#createDeveloperAccount"),stateEl=$("#developerAccountState");
- if(button.dataset.existing==="1"){location.assign("/developers/dashboard/");return}
- const username=$("#developerUsername").value.trim(),password=$("#developerPassword").value;
- if(username.length<3||username.length>32||!/^[a-zA-Z0-9_-]+$/.test(username)){stateEl.textContent="نام کاربری باید ۳ تا ۳۲ نویسه و شامل حروف لاتین، عدد، _ یا - باشد.";return}
- if(password.length<8){stateEl.textContent="رمز عبور باید حداقل ۸ نویسه داشته باشد.";return}
- button.disabled=true;stateEl.textContent="در حال ساخت حساب…";
- try{await api("/api/developer/register/","POST",{username,password});stateEl.textContent="حساب ساخته شد؛ در حال انتقال به پنل…";location.assign("/developers/dashboard/")}
- catch(error){const messages={developer_username_taken:"این نام کاربری قبلاً انتخاب شده است.",developer_account_exists:"برای این حساب FUSE قبلاً حساب توسعه‌دهنده ساخته شده است؛ از پنل وارد شو.",weak_password:"رمز انتخابی ضعیف است.",invalid_developer_username:"نام کاربری معتبر نیست."};stateEl.textContent=messages[error.message]||"ساخت حساب انجام نشد؛ دوباره تلاش کن."}
- finally{button.disabled=false}
-});
 /* ---------- کیف پول تومانی ---------- */
 async function loadWallet(){
  try{
