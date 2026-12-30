@@ -42,3 +42,19 @@ class BotUpdate(models.Model):
             models.Index(fields=["installation", "id"], name="fuse_bot_update_idx"),
             models.Index(fields=["bot", "id"], name="fuse_bot_direct_update_idx"),
         ]
+
+
+class DeveloperAccount(models.Model):
+    """Independent developer identity linked to a verified FUSE user."""
+    fuse_user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="developer_account",
+    )
+    username = models.CharField(max_length=32, unique=True)
+    password = models.CharField(max_length=128)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.username
